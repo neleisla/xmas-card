@@ -52,6 +52,7 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
 .live:not(.ch) .lvs{font-size:15px}
 .live.ch .lvs{font-size:24px}.live.ch .card{padding:clamp(28px,8vh,60px) 22px}
 .timeup.ch .card{opacity:.5}
+.card,.wrap{box-sizing:border-box;min-width:0;max-width:100%}.card b{max-width:100%}
 .pic{display:block;font-size:clamp(90px,30vw,150px);line-height:1.1;margin-bottom:6px}.hidden .pic{filter:blur(18px)}
 .pick{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
 .pick button{background:var(--cream);color:var(--ink);width:44px;height:44px;padding:0;font-size:28px;line-height:1;box-shadow:none}
@@ -133,11 +134,16 @@ again.onclick=replay;
 $('clear').onclick=()=>{strokes=[];wipe();send({t:'c'})};
 $('undo').onclick=()=>{if(!strokes.length)return;strokes.pop();cur=null;drawAll();send({t:'u'})};
 const sd=$('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
-addEventListener('resize',()=>{fit();drawAll()});
+document.fonts&&document.fonts.ready.then(()=>fitWord());addEventListener('resize',()=>{fitWord();fit();drawAll()});
 
 // Choosing between up to 3 cards: swipe the card or tap the arrows
 let OPTS=[],PI=0;
-function setWord(i,dir){PI=(i+OPTS.length)%Math.max(1,OPTS.length);const b=$('word');b.textContent=OPTS[PI]||'No card found';const pc=$('pic'),em=card&&card.g!=='d'&&card.a==='y'&&PIC[OPTS[PI]];pc.textContent=em||'';pc.classList.toggle('hid',!em);
+// shrink long words (e.g. NUTCRACKER) so no word is wider than the card
+function fitWord(){const b=$('word');b.style.fontSize='';const cs=getComputedStyle(b),avail=b.clientWidth;if(!avail)return;let f=parseFloat(cs.fontSize);
+  const words=b.textContent.split(/\s+/),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;text-transform:uppercase';Object.assign(m.style,{fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,fontSize:f+'px',letterSpacing:cs.letterSpacing});document.body.appendChild(m);
+  const widest=()=>Math.max(...words.map(x=>{m.textContent=x;return m.getBoundingClientRect().width}));
+  while(f>14&&widest()>avail-6){f-=2;m.style.fontSize=f+'px'}m.remove();b.style.fontSize=f+'px'}
+function setWord(i,dir){PI=(i+OPTS.length)%Math.max(1,OPTS.length);const b=$('word');b.textContent=OPTS[PI]||'No card found';fitWord();const pc=$('pic'),em=card&&card.g!=='d'&&card.a==='y'&&PIC[OPTS[PI]];pc.textContent=em||'';pc.classList.toggle('hid',!em);
   if(dir){b.style.setProperty('--dx',(dir>0?40:-40)+'px');b.classList.remove('sl');void b.offsetWidth;b.classList.add('sl')}
   $('pdots').innerHTML=OPTS.length>1?OPTS.map((_,j)=>`<i class="${j===PI?'on':''}"></i>`).join(''):''}
 const canPick=()=>OPTS.length>1&&!w.classList.contains('live')&&!w.classList.contains('waiting');
