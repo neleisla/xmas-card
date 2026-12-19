@@ -34,7 +34,7 @@ button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
 .tools{width:100%;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.55);border-radius:24px;padding:12px}
 .sw{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center}
 .tools button{box-shadow:none;padding:0;min-width:0;box-sizing:border-box;flex:none}
-#cols{gap:5px}.col{width:32px;height:32px;border-radius:50%;border:3px solid #fff!important;box-shadow:0 0 0 2px rgba(0,0,0,.15)!important}
+#cols{gap:5px;flex-wrap:nowrap}.col{width:30px;height:30px;border-radius:50%;border:3px solid #fff!important;box-shadow:0 0 0 2px rgba(0,0,0,.15)!important}
 .col.on,.sz.on{outline:4px solid var(--ink);outline-offset:2px}
 .sz{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}.sz i{display:block;border-radius:50%;background:var(--ink)}
 .tl{background:#fff;color:var(--ink);font-size:15px;padding:8px 13px!important;border-radius:999px}.tl.on{background:var(--ink);color:var(--cream)}
@@ -47,7 +47,7 @@ button.big{font-size:30px;padding:18px 60px}button:disabled{opacity:.45}
 body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start center}
 .live .card{padding:8px 14px;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.2);display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap}
 .live .card small{font-size:13px;margin:0}.live .card b{font-size:clamp(18px,5.5vw,26px)}
-.live .tools{padding:6px;gap:4px;border-radius:16px}.live .col{width:28px;height:28px}.live .sz{width:32px;height:32px}.live .tl{padding:5px 11px!important;font-size:14px}
+.live .tools{padding:6px;gap:4px;border-radius:16px}.live .col{width:30px;height:30px}.live .sz{width:32px;height:32px}.live .tl{padding:5px 11px!important;font-size:14px}
 .live .pad{border-radius:22px}
 .live .lvs{font-size:15px}
 .pick{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
@@ -55,6 +55,7 @@ body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start cente
 #pdots{display:flex;gap:8px}#pdots i{width:10px;height:10px;border-radius:50%;background:var(--cream);opacity:.35}#pdots i.on{opacity:1}
 .card{touch-action:pan-y;user-select:none}.card b.sl{animation:sl .25s ease}@keyframes sl{from{opacity:0;transform:translateX(var(--dx,30px))}}
 .live .pick,.waiting .pick{display:none!important}
+.sz{width:32px!important;height:32px!important}.tl{font-size:13px!important;padding:6px 10px!important}.tools .sw{gap:5px}
 .hid{display:none!important}
 </style>
 </head>
@@ -65,7 +66,7 @@ body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start cente
   <div class="card" id="cardbox"><small id="verb"></small><b id="word"></b><div class="pick hid" id="pick"><button id="pv" aria-label="Previous card">&lsaquo;</button><span id="pdots"></span><button id="pn" aria-label="Next card">&rsaquo;</button></div></div>
   <div class="tools hid" id="tools" role="toolbar" aria-label="Drawing tools">
     <div class="sw" id="cols"></div>
-    <div class="sw"><button class="sz" data-w="0.012" aria-label="Thin pen"><i style="width:6px;height:6px"></i></button><button class="sz on" data-w="0.028" aria-label="Medium pen"><i style="width:12px;height:12px"></i></button><button class="sz" data-w="0.055" aria-label="Thick pen"><i style="width:20px;height:20px"></i></button>
+    <div class="sw"><button class="sz" data-w="0.005" aria-label="Extra thin pen"><i style="width:3px;height:3px"></i></button><button class="sz" data-w="0.012" aria-label="Thin pen"><i style="width:6px;height:6px"></i></button><button class="sz on" data-w="0.028" aria-label="Medium pen"><i style="width:12px;height:12px"></i></button><button class="sz" data-w="0.055" aria-label="Thick pen"><i style="width:20px;height:20px"></i></button>
     <button class="tl" id="eraser" aria-pressed="false">Eraser</button><button class="tl" id="undo">Undo</button><button class="tl" id="clear">Clear</button></div>
   </div>
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
@@ -96,7 +97,7 @@ let lvConn=null,LBL='';const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}
 // Drawing pad: strokes kept as fractions of the pad, with times, so they can be replayed and sent to the TV
 const pad=$('pad'),cv=$('cv'),ctx=cv.getContext('2d');
 let card={g:p.get('g'),t:p.get('t')||'',tr:p.get('tr'),n:p.get('n')};
-const COLS=['ink','#e23b3b','#f5c518','#2e9e5b','#2f6fd6','#8b5a2b'];
+const COLS=['ink','#e23b3b','#f28c28','#f5c518','#2e9e5b','#2f6fd6','#8a4fd1','#8b5a2b'];
 let col='ink',wid=.028,er=false;
 const ink=()=>getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#222';
 const cols=$('cols');
