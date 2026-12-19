@@ -803,7 +803,7 @@ document.addEventListener('pointermove',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>
 document.addEventListener('pointerup',e=>{clearTimeout(pt);if(sx!=null){const dx=e.clientX-sx,dy=Math.abs(e.clientY-sy);sx=null;const g=GAMES.find(x=>x.id===S.game);if(dx<-70&&dy<80&&g.deck&&!g.quiz){if(S.reveal)peek(false);nextCard();return}}if(S&&S.reveal)peek(false)},true);
 ['pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(pt);if(S&&S.reveal)peek(false)},true));
 function openFocus(){closeFocus();const c=S.cur,has=c&&c.t!=null,tn=has?S.teams[c.t].name:'';const d=document.createElement('div');d.id='focus';d.className='focus';
-  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p><div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<span class="fq">Who guessed it?</span>`+S.teams.map((t,i)=>i===c.t?'':`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff">${esc(t.name)}</button>`).join(''):has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fnext">No points, next player</button>':''}<button class="b alt" id="fpause">Pause</button><button class="b alt" id="fclose">Close</button></div></div>`;
+  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p><div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<span class="fq">Who guessed it?</span>`+S.teams.map((t,i)=>i===c.t?'':`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff">${esc(t.name)}</button>`).join(''):has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
   document.body.appendChild(d);drawTimer();$('fgot')?.focus();if(lp){LV.strokes=[];lvFit()}}
 function closeFocus(){$('focus')?.remove()}
 document.addEventListener('click',e=>{
@@ -833,7 +833,7 @@ document.addEventListener('click',e=>{
   if(t.id==='chskip'){chPick();save();renderGame();return}
   if(t.dataset.dev){const c=chState();if(c.p){LV.who[c.p.n]=t.dataset.dev;LV.sent='';renderGame()}return}
   if(t.id==='lvqr'){LV.qr=true;renderGame();return}
-  if(t.id==='chgo'){const c=chState();c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
+  if(t.id==='chgo'){const c=chState();S.cur={t:c.p.t,n:c.p.n};c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
   if(t.id==='next')nextCard();
   else if(t.id==='show'){const g=GAMES.find(x=>x.id===S.game);if(g.quiz&&S.card!=null){S.reveal=!S.reveal;$('show').innerHTML=showBody(g);save()}}
   else if(t.id==='shuf'){split();renderGame()}
@@ -843,7 +843,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='passt'){S.hm.turn++;S.hm.msg='';save();renderGame()}
   else if(t.id==='tgo'){const g=GAMES.find(x=>x.id===S.game);if(S.view==='games'&&g.deck&&!g.quiz&&S.card!=null&&!tId){if(tLeft===0)setT(tTotal);openFocus()}toggleT()}
   else if(t.id==='fpause')toggleT();
-  else if(t.id==='fclose'){stopT();closeFocus();if((S.game==='charades'||S.game==='draw')&&chState().step==='go'){chState().step='card';save();renderGame()}drawTimer()}
+  else if(t.id==='fclose'){stopT();closeFocus();if((S.game==='charades'||S.game==='draw')&&chState().step==='go'){chDone()}drawTimer()}
   else if(t.dataset.dg!=null){const dr=S.cur.t;point(+t.dataset.dg,1);point(dr,1);stopT();closeFocus();chDone()}
   else if(t.id==='fgot'&&S.game==='charades'){point(S.cur.t,1);stopT();closeFocus();chDone()}
   else if(t.id==='fnext'){stopT();closeFocus();chDone()}
@@ -881,6 +881,7 @@ function lvMsg(cn,m){
   if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
   if(m.t==='m'&&LV.cur){const q=[m.x,m.y];lvSeg(LV.cur,LV.cur.p[LV.cur.p.length-1],q);LV.cur.p.push(q);return}
   if(m.t==='c'){LV.strokes=[];LV.cur=null;lvFit()}
+  if(m.t==='u'){LV.strokes.pop();LV.cur=null;lvFit()}
 }
 function lvStart(){
   if(typeof Peer==='undefined'||!/github\.io$|^localhost$|^127\./.test(location.hostname))return;

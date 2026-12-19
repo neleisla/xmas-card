@@ -66,7 +66,7 @@ body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start cente
   <div class="tools hid" id="tools" role="toolbar" aria-label="Drawing tools">
     <div class="sw" id="cols"></div>
     <div class="sw"><button class="sz" data-w="0.012" aria-label="Thin pen"><i style="width:6px;height:6px"></i></button><button class="sz on" data-w="0.028" aria-label="Medium pen"><i style="width:12px;height:12px"></i></button><button class="sz" data-w="0.055" aria-label="Thick pen"><i style="width:20px;height:20px"></i></button>
-    <button class="tl" id="eraser" aria-pressed="false">Eraser</button><button class="tl" id="clear">Clear</button></div>
+    <button class="tl" id="eraser" aria-pressed="false">Eraser</button><button class="tl" id="undo">Undo</button><button class="tl" id="clear">Clear</button></div>
   </div>
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
   <p class="lvs hid" id="lvs">Connecting to the TV…</p>
@@ -122,6 +122,7 @@ const replay=()=>{const run=++playing,ev=[];let off=0,last=0;strokes.forEach(s=>
   const tick=()=>{if(run!==playing)return;const el=(performance.now()-st)/k;while(i<ev.length&&ev[i].t<=el){seg(ev[i].s,ev[i].a,ev[i].b);i++}if(i<ev.length)requestAnimationFrame(tick);else again.classList.remove('hid')};again.classList.add('hid');tick()};
 again.onclick=replay;
 $('clear').onclick=()=>{strokes=[];wipe();send({t:'c'})};
+$('undo').onclick=()=>{if(!strokes.length)return;strokes.pop();cur=null;drawAll();send({t:'u'})};
 const sd=$('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
 addEventListener('resize',()=>{fit();drawAll()});
 
