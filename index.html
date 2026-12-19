@@ -40,7 +40,7 @@ button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
   <div class="who" id="who">Your secret card</div>
   <div class="card"><small id="verb"></small><b id="word"></b></div>
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
-  <div class="btns"><button id="hide">Hide card</button><button id="clear" class="alt hid">Start again</button><button id="showd" class="hid">Show my drawing</button></div>
+  <div class="btns"><button id="hide">Hide card</button><button id="clear" class="alt hid">Start again</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
   <p class="tip">Keep your screen to yourself! When you're ready, tell them to press Start on the TV.</p>
 </div>
 <script>
@@ -67,14 +67,26 @@ if(g==='d'&&tr!==null&&TR[+tr]){
   document.getElementById('guide').innerHTML=TR[+tr];
   ['pad','clear','showd'].forEach(id=>document.getElementById(id).classList.remove('hid'));
   document.getElementById('hide').classList.add('hid');
-  document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up!';
+  document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!';
   const fit=()=>{const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=Math.max(8,r.width/34);ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--ink')};fit();
-  let down=false;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-  cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke()});
-  cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke()});
+  // strokes kept as fractions of the pad, with times, so the drawing can be replayed
+  let down=false,strokes=[],cur=null,t0=0,playing=0;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  const W=()=>cv.getBoundingClientRect().width,H=()=>cv.getBoundingClientRect().height;
+  const seg=(a,b)=>{const w=W(),h=H();ctx.beginPath();ctx.moveTo(a[0]*w,a[1]*h);ctx.lineTo(b[0]*w+.1,b[1]*h+.1);ctx.stroke()};
+  const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
+  const drawAll=()=>{wipe();strokes.forEach(s=>s.forEach((q,i)=>seg(s[i-1]||q,q)))};
+  const showing=()=>w.classList.contains('showing');
+  cv.addEventListener('pointerdown',e=>{if(showing())return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e);cur=[[x,y,now-t0]];strokes.push(cur);seg(cur[0],cur[0])});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur[cur.length-1],q);cur.push(q)});
   ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
-  document.getElementById('clear').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height)};
-  const sd=document.getElementById('showd');sd.onclick=()=>{w.classList.toggle('showing');sd.textContent=w.classList.contains('showing')?'Back to drawing':'Show my drawing'};
+  // replay: pauses between strokes squeezed to at most 0.4s, whole thing at most 10s
+  const replay=()=>{const run=++playing,ev=[];let off=0,last=0;strokes.forEach(s=>{const gap=s[0][2]-last;off+=Math.max(0,gap-Math.min(gap,400));s.forEach((q,i)=>ev.push({a:s[i-1]||q,b:q,t:q[2]-off}));last=s[s.length-1][2]});
+    if(!ev.length)return;const total=ev[ev.length-1].t,k=total>10000?10000/total:1;wipe();const st=performance.now();let i=0;
+    const tick=()=>{if(run!==playing)return;const el=(performance.now()-st)/k;while(i<ev.length&&ev[i].t<=el){seg(ev[i].a,ev[i].b);i++}if(i<ev.length)requestAnimationFrame(tick);else again.classList.remove('hid')};again.classList.add('hid');tick()};
+  const again=document.getElementById('again');again.onclick=replay;
+  document.getElementById('clear').onclick=()=>{strokes=[];wipe()};
+  const sd=document.getElementById('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
+  addEventListener('resize',()=>{fit();drawAll()});
 }
 </script>
 </body>
