@@ -62,12 +62,12 @@ const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 
 '<path d="M74 20H138V118C138 150 120 178 88 180C58 182 34 164 36 140C38 120 56 112 74 106Z"/><rect x="70" y="20" width="72" height="26"/>',
 '<path d="M62 176V96C62 64 76 40 104 40C134 40 146 66 144 100L142 176Z"/><path d="M62 112C40 104 34 80 44 68C54 58 66 68 66 82"/><rect x="56" y="160" width="92" height="22"/>'];
 const tr=p.get('tr');
-if(g==='d'&&tr!==null&&TR[+tr]){
-  const pad=document.getElementById('pad'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-  document.getElementById('guide').innerHTML=TR[+tr];
+if(g==='d'){
+  const pad=document.getElementById('pad'),cv=document.getElementById('cv'),ctx=cv.getContext('2d'),trace=tr!==null&&!!TR[+tr];
   ['pad','clear','showd'].forEach(id=>document.getElementById(id).classList.remove('hid'));
-  document.getElementById('hide').classList.add('hid');
-  document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!';
+  if(trace){document.getElementById('guide').innerHTML=TR[+tr];document.getElementById('hide').classList.add('hid');
+  document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!'}
+  else document.querySelector('.tip').textContent='When the timer starts, tap Hide card, hold the phone up so everyone can see, and draw with your finger. Show my drawing plays it back from the start.';
   const fit=()=>{const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=Math.max(8,r.width/34);ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--ink')};fit();
   // strokes kept as fractions of the pad, with times, so the drawing can be replayed
   let down=false,strokes=[],cur=null,t0=0,playing=0;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
