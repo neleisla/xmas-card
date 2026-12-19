@@ -89,7 +89,7 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
   </div>
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
   <p class="lvs hid" id="lvs">Connecting to the TV…</p>
-  <div class="btns"><button id="startb" class="hid big" disabled>Start</button><button id="hide">Hide card</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
+  <div class="btns"><button id="startb" class="hid big" disabled>Start</button><button id="hide">Hide card</button><button id="more" class="alt hid">Didn't like any of these</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
   <div class="hm hid" id="hm"><div class="hmhead"><span id="hmteam" class="hmteam">Connecting…</span><span class="hmlv"><b id="hmleft">-</b> <span id="hmlt">goes left</span></span></div>
     <div class="hmw" id="hmw"></div><p class="hmclue" id="hmclue"></p><p class="hmmsg" id="hmmsg">Linking to the TV…</p>
     <div class="hmkb" id="hmkb"></div><button id="hmnext" class="hid big">Next word</button></div>
@@ -121,7 +121,7 @@ $('rename').onclick=()=>{const v=(prompt('Whose phone is this? For example: Mum,
 
 // Drawing pad: strokes kept as fractions of the pad, with times, so they can be replayed and sent to the TV
 const pad=$('pad'),cv=$('cv'),ctx=cv.getContext('2d');
-let card={g:p.get('g'),t:p.get('t')||'',tr:p.get('tr'),n:p.get('n'),a:p.get('a')};
+let card={g:p.get('g'),t:p.get('t')||'',tr:p.get('tr'),n:p.get('n'),a:p.get('a'),mo:p.get('mo')==='1'};
 // pictures so little ones who can't read yet know what to act
 const PIC={'A cat':'🐱','A dog':'🐶','A bunny':'🐰','Santa':'🎅','Sleeping':'😴','Eating':'😋','A bird':'🐦','A snowman':'⛄','Opening a present':'🎁','A fish':'🐟','Clapping':'👏','A reindeer':'🦌','A monkey':'🐵','A frog':'🐸','Jumping':'🤸','Dancing':'💃','A lion':'🦁','Brushing teeth':'🪥','Waving':'👋','A snake':'🐍','Swimming':'🏊','A penguin':'🐧','Crying baby':'😭','Driving a car':'🚗'};
 const COLS=['ink','#ffffff','#e23b3b','#f28c28','#f5c518','#2e9e5b','#2f6fd6','#8a4fd1','#8b5a2b'];
@@ -182,6 +182,7 @@ function showCard(c){
   $('guide').innerHTML=trace?TR[+c.tr]:'';
   ['pad','tools','showd'].forEach(id=>$(id).classList.toggle('hid',!draw));w.classList.toggle('ch',!draw);
   hb.classList.toggle('hid',trace&&!LIVE);
+  $('more').classList.toggle('hid',!(LIVE&&c.mo));
   if(LIVE){w.classList.add('prestart');sb.classList.remove('hid');tip(c.a==='y'&&!draw?'Grown-up helper: whisper the card to them, then press Start.':'Keep your screen to yourself! Read your card, then press Start.')}
   else if(trace)tip('Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!');
   else if(draw)tip('When the timer starts, tap Hide card, hold the phone up so everyone can see, and draw with your finger. Show my drawing plays it back from the start.');
@@ -215,7 +216,7 @@ if(LIVE){
   const fail=()=>{if(got||w.classList.contains('live'))return;if(HM)$('hmmsg').textContent="Couldn't reach the TV. Scan the QR code on the TV again.";st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
     c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:HM?'':p.get('n'),dv:DV,has:first,pn:PN(),hm:HM?1:0});if(HM)$('hmmsg').textContent='Linked! Waiting for the TV…';else if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m)});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a,mo:m.mo});if(m.pi){setWord(+m.pi,1);if(m.pi>0)$('verb').textContent='Here are 2 more! Swipe to see them all.'}st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m)});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);
@@ -231,7 +232,8 @@ if(LIVE){
     if(pr.disconnected){try{pr.reconnect()}catch(e){}}else{pong=Date.now();link(false)}},4000);
   // phones drop the link when the screen locks: reconnect when it comes back
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!(lvConn&&lvConn.open)&&pr){if(pr.disconnected){try{pr.reconnect()}catch(e){}}setTimeout(()=>link(false),400)}});
-  sb.onclick=()=>{send({t:'go',pick:PI});if(OPTS.length>1){$('verb').textContent=card.g==='d'?'Draw this! No letters or numbers.':'Act this out! No talking.'}w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
+  $('more').onclick=()=>{$('more').classList.add('hid');send({t:'more'})};
+  sb.onclick=()=>{$('more').classList.add('hid');send({t:'go',pick:PI});if(OPTS.length>1){$('verb').textContent=card.g==='d'?'Draw this! No letters or numbers.':'Act this out! No talking.'}w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
     st.textContent=card.g==='d'?'Go! Draw here and it shows on the TV.':'Go! Act it out, no talking!';
     tip(card.g==='d'?'Everyone is watching the TV. Keep your card hidden!':'Keep your screen to yourself! Tap Hide card if anyone can see it.');
     fit();drawAll()};
