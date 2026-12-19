@@ -211,8 +211,8 @@ if(HM){w.classList.add('hmode');$('hm').classList.remove('hid');
   if(!LIVE)$('hmmsg').textContent='Open the games at neleisla.github.io/xmas-card/tv and scan the QR code again.'}
 else showCard(card);
 function hmState(m){setLook(m.l);if(!m.view){$('hmteam').textContent='Hangman';$('hmmsg').textContent='Waiting for hangman on the TV…';return}
-  const wait=!m.mine&&!m.done;w.classList.toggle('hmwait',wait);$('hmme').textContent=m.me?'This is '+m.me+"'s phone":'';$('hmme').style.background=m.mcol||'';
-  $('hmteam').textContent=m.done?'Look at the TV!':m.mine?'Your turn!':'Wait for your turn';$('hmteam').style.background=m.done?'':m.mine?m.col:'';
+  const wait=!m.mine&&!m.done;w.classList.toggle('hmwait',wait);$('hmme').textContent=wait&&m.me?'This is '+m.me+"'s phone":'';$('hmme').style.background=m.mcol||'';
+  $('hmteam').textContent=m.done?'Look at the TV!':m.mine?(m.me||m.team)+"'s turn":'Wait for your turn';$('hmteam').style.background=m.done?'':m.mine?m.col:'';
   $('hmleft').textContent=m.left;$('hmlt').textContent=m.left===1?'go left':'goes left';$('hmleft').parentNode.classList.toggle('low',m.left<=2);
   $('hmw').innerHTML=m.w.split(' ').map(x=>'<span>'+[...x].map(c=>'<i>'+(c==='_'?'&nbsp;':c)+'</i>').join('')+'</span>').join('');
   $('hmclue').textContent='Clue: '+m.hint;$('hmmsg').textContent=wait?m.team+' is guessing…':(m.msg||'Tap a letter for your team.');
