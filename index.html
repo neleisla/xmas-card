@@ -83,7 +83,7 @@ if(g==='d'){
   else document.querySelector('.tip').textContent='When the timer starts, tap Hide card, hold the phone up so everyone can see, and draw with your finger. Show my drawing plays it back from the start.';
   document.getElementById('tools').classList.remove('hid');
   const ink=getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#222';
-  const COLS=[ink,'#e23b3b','#f28c28','#f5c518','#2e9e5b','#2f6fd6','#8b5a2b'];
+  const COLS=[ink,'#e23b3b','#f5c518','#2e9e5b','#2f6fd6','#8b5a2b'];
   let col=COLS[0],wid=.028,er=false;
   const cols=document.getElementById('cols');cols.innerHTML=COLS.map((c,i)=>`<button class="col${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('');
   const erB=document.getElementById('eraser');
