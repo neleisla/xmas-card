@@ -42,6 +42,7 @@ button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
 .prestart .tools,.prestart .pad,.prestart #showd,.prestart #again,.prestart #hide,.live #showd,.live #again,.live #hide{display:none!important}
 .lvs{margin:0;font-weight:600}
 button.big{font-size:30px;padding:18px 60px}button:disabled{opacity:.45}
+.waiting .card,.waiting .tools,.waiting .pad,.waiting .btns{display:none!important}
 .hid{display:none!important}
 </style>
 </head>
@@ -62,15 +63,7 @@ button.big{font-size:30px;padding:18px 60px}button:disabled{opacity:.45}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
-const p=new URLSearchParams(location.hash.slice(1));
-const t=p.get('t')||'',g=p.get('g'),l=p.get('l');
-document.body.classList.add('l'+(['1','2','3'].includes(l)?l:'1'));
-document.getElementById('word').textContent=t||'No card found';
-document.getElementById('verb').textContent=t?(g==='d'?'Draw this! No letters or numbers.':'Act this out! No talking.'):'Scan the QR code on the TV again.';
-if(p.get('n'))document.getElementById('who').textContent=p.get('n')+"'s secret card";
-const w=document.getElementById('w'),b=document.getElementById('hide');
-b.onclick=()=>{w.classList.toggle('hidden');b.textContent=w.classList.contains('hidden')?'Show card':'Hide card'};
-
+const p=new URLSearchParams(location.hash.slice(1)),$=id=>document.getElementById(id),w=$('w');
 const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 66,115 18,78 79,76"/>',
 '<path d="M100 18L140 70H122L156 112H134L172 156H28L66 112H44L78 70H60Z"/><rect x="88" y="156" width="24" height="26"/>',
 '<circle cx="100" cy="134" r="46"/><circle cx="100" cy="66" r="30"/><path d="M76 40H124M84 40V14H116V40"/>',
@@ -79,60 +72,93 @@ const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 
 '<path d="M100 22C70 22 58 46 56 86C54 120 42 140 30 150H170C158 140 146 120 144 86C142 46 130 22 100 22Z"/><circle cx="100" cy="166" r="14"/><circle cx="100" cy="16" r="6"/>',
 '<path d="M74 20H138V118C138 150 120 178 88 180C58 182 34 164 36 140C38 120 56 112 74 106Z"/><rect x="70" y="20" width="72" height="26"/>',
 '<path d="M62 176V96C62 64 76 40 104 40C134 40 146 66 144 100L142 176Z"/><path d="M62 112C40 104 34 80 44 68C54 58 66 68 66 82"/><rect x="56" y="160" width="92" height="22"/>'];
-// Live link to the TV: the phone's Start starts the TV timer, and strokes appear on the TV
-let lvConn=null;const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}catch(e){}};
-const pid=p.get('p');
-if(pid&&typeof Peer!=='undefined'){
-  const st=document.getElementById('lvs'),sb=document.getElementById('startb');
-  w.classList.add('prestart');st.classList.remove('hid');sb.classList.remove('hid');
-  document.querySelector('.tip').textContent='Keep your screen to yourself! Read your card, then press Start.';
-  const fail=()=>{if(w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');dispatchEvent(new Event('resize'))};
-  const tm=setTimeout(fail,12000);
-  try{const pr=new Peer(window.PEEROPTS||{});
-    pr.on('open',()=>{const c=pr.connect(pid,{reliable:true});c.on('open',()=>{clearTimeout(tm);lvConn=c;c.send({t:'hi'});st.textContent='Connected to the TV';sb.disabled=false});c.on('error',fail)});
-    pr.on('error',()=>{clearTimeout(tm);fail()});
-  }catch(e){fail()}
-  sb.onclick=()=>{send({t:'go'});w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
-    st.textContent=g==='d'?'Go! Draw here and it shows on the TV.':'Go! Act it out, no talking!';
-    document.querySelector('.tip').textContent=g==='d'?'Everyone is watching the TV. Keep your card hidden!':'Keep your card hidden!';
-    dispatchEvent(new Event('resize'))};
+const tip=t=>{document.querySelector('.tip').textContent=t};
+const setLook=l=>{document.body.classList.remove('l1','l2','l3');document.body.classList.add('l'+(['1','2','3'].includes(String(l))?l:'1'))};
+setLook(p.get('l'));
+const hb=$('hide');hb.onclick=()=>{w.classList.toggle('hidden');hb.textContent=w.classList.contains('hidden')?'Show card':'Hide card'};
+
+// Live link to the TV (only when the QR code carries the TV's id)
+const pid=p.get('p'),LIVE=!!pid&&typeof Peer!=='undefined';
+let lvConn=null,LBL='';const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}catch(e){}};
+
+// Drawing pad: strokes kept as fractions of the pad, with times, so they can be replayed and sent to the TV
+const pad=$('pad'),cv=$('cv'),ctx=cv.getContext('2d');
+let card={g:p.get('g'),t:p.get('t')||'',tr:p.get('tr'),n:p.get('n')};
+const COLS=['ink','#e23b3b','#f5c518','#2e9e5b','#2f6fd6','#8b5a2b'];
+let col='ink',wid=.028,er=false;
+const ink=()=>getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#222';
+const cols=$('cols');
+const drawCols=()=>{cols.innerHTML=COLS.map(c=>`<button class="col${c===col?' on':''}" data-c="${c}" style="background:${c==='ink'?ink():c}" aria-label="Colour"></button>`).join('')};drawCols();
+const erB=$('eraser'),setEr=v=>{er=v;erB.classList.toggle('on',v);erB.setAttribute('aria-pressed',v)};
+cols.onclick=e=>{const b=e.target.closest('.col');if(!b)return;col=b.dataset.c;drawCols();setEr(false)};
+document.querySelectorAll('.sz').forEach(b=>b.onclick=()=>{wid=+b.dataset.w;document.querySelectorAll('.sz').forEach(x=>x.classList.toggle('on',x===b))});
+erB.onclick=()=>setEr(!er);
+const fit=()=>{const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineCap=ctx.lineJoin='round'};
+let down=false,strokes=[],cur=null,t0=0,playing=0;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+const W=()=>cv.getBoundingClientRect().width,H=()=>cv.getBoundingClientRect().height;
+const seg=(s,a,b)=>{const w=W(),h=H();ctx.globalCompositeOperation=s.er?'destination-out':'source-over';ctx.strokeStyle=s.c;ctx.lineWidth=Math.max(2,s.w*w*(s.er?1.6:1));ctx.beginPath();ctx.moveTo(a[0]*w,a[1]*h);ctx.lineTo(b[0]*w+.1,b[1]*h+.1);ctx.stroke()};
+const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
+const drawAll=()=>{wipe();strokes.forEach(s=>s.p.forEach((q,i)=>seg(s,s.p[i-1]||q,q)))};
+const showing=()=>w.classList.contains('showing');
+cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
+cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);send({t:'m',x,y})});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
+// replay: pauses between strokes squeezed to at most 0.4s, whole thing at most 10s
+const again=$('again');
+const replay=()=>{const run=++playing,ev=[];let off=0,last=0;strokes.forEach(s=>{const p=s.p,gap=p[0][2]-last;off+=Math.max(0,gap-400);p.forEach((q,i)=>ev.push({s,a:p[i-1]||q,b:q,t:q[2]-off}));last=p[p.length-1][2]});
+  if(!ev.length)return;const total=ev[ev.length-1].t,k=total>10000?10000/total:1;wipe();const st=performance.now();let i=0;
+  const tick=()=>{if(run!==playing)return;const el=(performance.now()-st)/k;while(i<ev.length&&ev[i].t<=el){seg(ev[i].s,ev[i].a,ev[i].b);i++}if(i<ev.length)requestAnimationFrame(tick);else again.classList.remove('hid')};again.classList.add('hid');tick()};
+again.onclick=replay;
+$('clear').onclick=()=>{strokes=[];wipe();send({t:'c'})};
+const sd=$('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
+addEventListener('resize',()=>{fit();drawAll()});
+
+// Show a card (from the QR code, or sent by the TV later)
+const st=$('lvs'),sb=$('startb');
+function showCard(c){
+  card=c;const draw=c.g==='d',trace=draw&&c.tr!=null&&c.tr!==''&&!!TR[+c.tr];
+  playing++;strokes=[];cur=null;down=false;
+  w.classList.remove('hidden','showing','live','waiting');hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
+  $('word').textContent=c.t||'No card found';
+  $('verb').textContent=c.t?(draw?'Draw this! No letters or numbers.':'Act this out! No talking.'):'Scan the QR code on the TV again.';
+  $('who').textContent=c.n?c.n+"'s secret card":'Your secret card';
+  $('guide').innerHTML=trace?TR[+c.tr]:'';
+  ['pad','tools','showd'].forEach(id=>$(id).classList.toggle('hid',!draw));
+  hb.classList.toggle('hid',trace&&!LIVE);
+  if(LIVE){w.classList.add('prestart');sb.classList.remove('hid');tip('Keep your screen to yourself! Read your card, then press Start.')}
+  else if(trace)tip('Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!');
+  else if(draw)tip('When the timer starts, tap Hide card, hold the phone up so everyone can see, and draw with your finger. Show my drawing plays it back from the start.');
+  else tip("Keep your screen to yourself! When you're ready, tell them to press Start on the TV.");
+  fit();wipe();
 }
-const tr=p.get('tr');
-if(g==='d'){
-  const pad=document.getElementById('pad'),cv=document.getElementById('cv'),ctx=cv.getContext('2d'),trace=tr!==null&&!!TR[+tr];
-  ['pad','showd'].forEach(id=>document.getElementById(id).classList.remove('hid'));
-  if(trace){document.getElementById('guide').innerHTML=TR[+tr];document.getElementById('hide').classList.add('hid');
-  if(!pid)document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up. Your drawing will draw itself again!'}
-  else if(!pid)document.querySelector('.tip').textContent='When the timer starts, tap Hide card, hold the phone up so everyone can see, and draw with your finger. Show my drawing plays it back from the start.';
-  document.getElementById('tools').classList.remove('hid');
-  const ink=getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#222';
-  const COLS=[ink,'#e23b3b','#f5c518','#2e9e5b','#2f6fd6','#8b5a2b'];
-  let col=COLS[0],wid=.028,er=false;
-  const cols=document.getElementById('cols');cols.innerHTML=COLS.map((c,i)=>`<button class="col${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="Colour ${i+1}"></button>`).join('');
-  const erB=document.getElementById('eraser');
-  const setEr=v=>{er=v;erB.classList.toggle('on',v);erB.setAttribute('aria-pressed',v)};
-  cols.onclick=e=>{const b=e.target.closest('.col');if(!b)return;col=b.dataset.c;cols.querySelectorAll('.col').forEach(x=>x.classList.toggle('on',x===b));setEr(false)};
-  document.querySelectorAll('.sz').forEach(b=>b.onclick=()=>{wid=+b.dataset.w;document.querySelectorAll('.sz').forEach(x=>x.classList.toggle('on',x===b))});
-  erB.onclick=()=>setEr(!er);
-  const fit=()=>{const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineCap=ctx.lineJoin='round'};fit();
-  // strokes kept as fractions of the pad, with times, so the drawing can be replayed
-  let down=false,strokes=[],cur=null,t0=0,playing=0;const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  const W=()=>cv.getBoundingClientRect().width,H=()=>cv.getBoundingClientRect().height;
-  const seg=(s,a,b)=>{const w=W(),h=H();ctx.globalCompositeOperation=s.er?'destination-out':'source-over';ctx.strokeStyle=s.c;ctx.lineWidth=Math.max(2,s.w*w*(s.er?1.6:1));ctx.beginPath();ctx.moveTo(a[0]*w,a[1]*h);ctx.lineTo(b[0]*w+.1,b[1]*h+.1);ctx.stroke()};
-  const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
-  const drawAll=()=>{wipe();strokes.forEach(s=>s.p.forEach((q,i)=>seg(s,s.p[i-1]||q,q)))};
-  const showing=()=>w.classList.contains('showing');
-  cv.addEventListener('pointerdown',e=>{if(showing())return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e);cur={c:col,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c:col,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
-  cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);send({t:'m',x,y})});
-  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
-  // replay: pauses between strokes squeezed to at most 0.4s, whole thing at most 10s
-  const replay=()=>{const run=++playing,ev=[];let off=0,last=0;strokes.forEach(s=>{const p=s.p,gap=p[0][2]-last;off+=Math.max(0,gap-400);p.forEach((q,i)=>ev.push({s,a:p[i-1]||q,b:q,t:q[2]-off}));last=p[p.length-1][2]});
-    if(!ev.length)return;const total=ev[ev.length-1].t,k=total>10000?10000/total:1;wipe();const st=performance.now();let i=0;
-    const tick=()=>{if(run!==playing)return;const el=(performance.now()-st)/k;while(i<ev.length&&ev[i].t<=el){seg(ev[i].s,ev[i].a,ev[i].b);i++}if(i<ev.length)requestAnimationFrame(tick);else again.classList.remove('hid')};again.classList.add('hid');tick()};
-  const again=document.getElementById('again');again.onclick=replay;
-  document.getElementById('clear').onclick=()=>{strokes=[];wipe();send({t:'c'})};
-  const sd=document.getElementById('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
-  addEventListener('resize',()=>{fit();drawAll()});
+function waiting(){
+  playing++;w.classList.remove('prestart','live','showing','hidden');w.classList.add('waiting');sb.classList.add('hid');
+  $('who').textContent='Linked to the TV';st.textContent="All done! Keep this page open. When it's the turn of someone who uses this phone, their card pops up here.";
+  tip('Sharing this phone? When the TV shows someone new, tap "Send to '+(LBL||'this')+"'s phone\" on the TV. No scanning needed.");
+}
+showCard(card);
+
+if(LIVE){
+  st.classList.remove('hid');
+  let got=false,pr=null,tries=0,DV;try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
+  const fail=()=>{if(got||w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
+  const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
+    c.on('open',()=>{got=true;tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first});if(!w.classList.contains('waiting'))st.textContent='Connected to the TV';sb.disabled=false});
+    c.on('data',m=>{if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='lbl')LBL=m.label});
+    c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
+    c.on('error',()=>{})};
+  setTimeout(fail,12000);
+  try{pr=new Peer(window.PEEROPTS||{});
+    pr.on('open',()=>link(true));
+    pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
+    pr.on('error',()=>{if(!got)fail()});
+  }catch(e){fail()}
+  // phones drop the link when the screen locks: reconnect when it comes back
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!(lvConn&&lvConn.open)&&pr){if(pr.disconnected){try{pr.reconnect()}catch(e){}}setTimeout(()=>link(false),400)}});
+  sb.onclick=()=>{send({t:'go'});w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
+    st.textContent=card.g==='d'?'Go! Draw here and it shows on the TV.':'Go! Act it out, no talking!';
+    tip(card.g==='d'?'Everyone is watching the TV. Keep your card hidden!':'Keep your card hidden!');
+    fit();drawAll()};
 }
 </script>
 </body>
