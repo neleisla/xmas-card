@@ -23,6 +23,15 @@ button{border:0;border-radius:999px;background:var(--acc);color:var(--ink);font:
 .tip{font-size:16px;opacity:.85}
 @keyframes flip{from{transform:rotateY(90deg) scale(.8)}}
 @media(prefers-reduced-motion:reduce){.card{animation:none}}
+
+.pad{position:relative;width:100%;aspect-ratio:1/1;background:#fff;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.18);overflow:hidden;touch-action:none}
+.pad svg,.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.pad svg path,.pad svg circle,.pad svg rect,.pad svg polygon{fill:none;stroke:#b9b4ad;stroke-width:3.2;stroke-dasharray:2 9;stroke-linecap:round;stroke-linejoin:round}
+.showing .pad svg,.showing .card,.showing .tip,.showing #clear{display:none}
+.showing .pad{box-shadow:0 0 0 6px var(--ink),0 8px 0 rgba(0,0,0,.18)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
+.hid{display:none!important}
 </style>
 </head>
 <body>
@@ -30,7 +39,8 @@ button{border:0;border-radius:999px;background:var(--acc);color:var(--ink);font:
   <div class="top">Christmas family games</div>
   <div class="who" id="who">Your secret card</div>
   <div class="card"><small id="verb"></small><b id="word"></b></div>
-  <button id="hide">Hide card</button>
+  <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
+  <div class="btns"><button id="hide">Hide card</button><button id="clear" class="alt hid">Start again</button><button id="showd" class="hid">Show my drawing</button></div>
   <p class="tip">Keep your screen to yourself! When you're ready, tell them to press Start on the TV.</p>
 </div>
 <script>
@@ -42,6 +52,30 @@ document.getElementById('verb').textContent=t?(g==='d'?'Draw this! No letters or
 if(p.get('n'))document.getElementById('who').textContent=p.get('n')+"'s secret card";
 const w=document.getElementById('w'),b=document.getElementById('hide');
 b.onclick=()=>{w.classList.toggle('hidden');b.textContent=w.classList.contains('hidden')?'Show card':'Hide card'};
+
+const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 66,115 18,78 79,76"/>',
+'<path d="M100 18L140 70H122L156 112H134L172 156H28L66 112H44L78 70H60Z"/><rect x="88" y="156" width="24" height="26"/>',
+'<circle cx="100" cy="134" r="46"/><circle cx="100" cy="66" r="30"/><path d="M76 40H124M84 40V14H116V40"/>',
+'<rect x="36" y="74" width="128" height="104"/><rect x="30" y="56" width="140" height="22"/><path d="M100 56V178"/><path d="M100 56C80 26 56 32 70 54M100 56C120 26 144 32 130 54"/>',
+'<path d="M84 186V70C84 22 152 22 152 70V82"/><path d="M116 186V72C116 54 128 54 128 72"/>',
+'<path d="M100 22C70 22 58 46 56 86C54 120 42 140 30 150H170C158 140 146 120 144 86C142 46 130 22 100 22Z"/><circle cx="100" cy="166" r="14"/><circle cx="100" cy="16" r="6"/>',
+'<path d="M74 20H138V118C138 150 120 178 88 180C58 182 34 164 36 140C38 120 56 112 74 106Z"/><rect x="70" y="20" width="72" height="26"/>',
+'<path d="M62 176V96C62 64 76 40 104 40C134 40 146 66 144 100L142 176Z"/><path d="M62 112C40 104 34 80 44 68C54 58 66 68 66 82"/><rect x="56" y="160" width="92" height="22"/>'];
+const tr=p.get('tr');
+if(g==='d'&&tr!==null&&TR[+tr]){
+  const pad=document.getElementById('pad'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  document.getElementById('guide').innerHTML=TR[+tr];
+  ['pad','clear','showd'].forEach(id=>document.getElementById(id).classList.remove('hid'));
+  document.getElementById('hide').classList.add('hid');
+  document.querySelector('.tip').textContent='Draw over the dotted lines with your finger. When the timer starts, tap Show my drawing and hold it up!';
+  const fit=()=>{const r=pad.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;ctx.scale(d,d);ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=Math.max(8,r.width/34);ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--ink')};fit();
+  let down=false;const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke()});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke()});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
+  document.getElementById('clear').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height)};
+  const sd=document.getElementById('showd');sd.onclick=()=>{w.classList.toggle('showing');sd.textContent=w.classList.contains('showing')?'Back to drawing':'Show my drawing'};
+}
 </script>
 </body>
 </html>
