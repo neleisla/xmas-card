@@ -43,14 +43,18 @@ button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
 .lvs{margin:0;font-weight:600}
 button.big{font-size:30px;padding:18px 60px}button:disabled{opacity:.45}
 .waiting .card,.waiting .tools,.waiting .pad,.waiting .btns{display:none!important}
-.live{gap:10px}.live .top,.live .tip{display:none}
-body:has(.live){padding:12px 12px 56px;min-height:100dvh;place-items:start center}
-.live .who{padding:4px 14px;font-size:15px}
-.live .card{padding:12px 16px 14px;border-radius:22px;box-shadow:0 5px 0 rgba(0,0,0,.2)}
-.live .card small{font-size:14px;margin-bottom:4px}.live .card b{font-size:clamp(22px,7vw,38px)}
-.live .tools{padding:8px;gap:6px}
-.live .pad{width:min(100%,calc(100vh - 400px));width:min(100%,calc(100dvh - 400px));min-width:200px;border-radius:22px}
-.live .lvs{font-size:16px}
+.live{gap:8px}.live .top,.live .tip,.live .who{display:none}
+body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start center}
+.live .card{padding:8px 14px;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.2);display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap}
+.live .card small{font-size:13px;margin:0}.live .card b{font-size:clamp(18px,5.5vw,26px)}
+.live .tools{padding:6px;gap:4px;border-radius:16px}.live .col{width:28px;height:28px}.live .sz{width:32px;height:32px}.live .tl{padding:5px 11px!important;font-size:14px}
+.live .pad{border-radius:22px}
+.live .lvs{font-size:15px}
+.pick{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.pick button{background:var(--cream);color:var(--ink);width:44px;height:44px;padding:0;font-size:28px;line-height:1;box-shadow:none}
+#pdots{display:flex;gap:8px}#pdots i{width:10px;height:10px;border-radius:50%;background:var(--cream);opacity:.35}#pdots i.on{opacity:1}
+.card{touch-action:pan-y;user-select:none}.card b.sl{animation:sl .25s ease}@keyframes sl{from{opacity:0;transform:translateX(var(--dx,30px))}}
+.live .pick,.waiting .pick{display:none!important}
 .hid{display:none!important}
 </style>
 </head>
@@ -58,7 +62,7 @@ body:has(.live){padding:12px 12px 56px;min-height:100dvh;place-items:start cente
 <div class="wrap" id="w">
   <div class="top">Christmas family games</div>
   <div class="who" id="who">Your secret card</div>
-  <div class="card"><small id="verb"></small><b id="word"></b></div>
+  <div class="card" id="cardbox"><small id="verb"></small><b id="word"></b><div class="pick hid" id="pick"><button id="pv" aria-label="Previous card">&lsaquo;</button><span id="pdots"></span><button id="pn" aria-label="Next card">&rsaquo;</button></div></div>
   <div class="tools hid" id="tools" role="toolbar" aria-label="Drawing tools">
     <div class="sw" id="cols"></div>
     <div class="sw"><button class="sz" data-w="0.012" aria-label="Thin pen"><i style="width:6px;height:6px"></i></button><button class="sz on" data-w="0.028" aria-label="Medium pen"><i style="width:12px;height:12px"></i></button><button class="sz" data-w="0.055" aria-label="Thick pen"><i style="width:20px;height:20px"></i></button>
@@ -121,14 +125,25 @@ $('clear').onclick=()=>{strokes=[];wipe();send({t:'c'})};
 const sd=$('showd');sd.onclick=()=>{w.classList.toggle('showing');const on=showing();sd.textContent=on?'Back to drawing':'Show my drawing';if(on)replay();else{playing++;again.classList.add('hid');drawAll()}};
 addEventListener('resize',()=>{fit();drawAll()});
 
+// Choosing between up to 3 cards: swipe the card or tap the arrows
+let OPTS=[],PI=0;
+function setWord(i,dir){PI=(i+OPTS.length)%Math.max(1,OPTS.length);const b=$('word');b.textContent=OPTS[PI]||'No card found';
+  if(dir){b.style.setProperty('--dx',(dir>0?40:-40)+'px');b.classList.remove('sl');void b.offsetWidth;b.classList.add('sl')}
+  $('pdots').innerHTML=OPTS.length>1?OPTS.map((_,j)=>`<i class="${j===PI?'on':''}"></i>`).join(''):''}
+const canPick=()=>OPTS.length>1&&!w.classList.contains('live')&&!w.classList.contains('waiting');
+$('pv').onclick=()=>{if(canPick())setWord(PI-1,-1)};$('pn').onclick=()=>{if(canPick())setWord(PI+1,1)};
+{let sx=null;const cb=$('cardbox');cb.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))sx=e.clientX});
+ cb.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40&&canPick())setWord(PI+(dx<0?1:-1),dx<0?1:-1)});
+ cb.addEventListener('pointercancel',()=>sx=null)}
 // Show a card (from the QR code, or sent by the TV later)
 const st=$('lvs'),sb=$('startb');
 function showCard(c){
   card=c;const draw=c.g==='d',trace=draw&&c.tr!=null&&c.tr!==''&&!!TR[+c.tr];
   playing++;strokes=[];cur=null;down=false;
   w.classList.remove('hidden','showing','live','waiting');hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
-  $('word').textContent=c.t||'No card found';
-  $('verb').textContent=c.t?(draw?'Draw this! No letters or numbers.':'Act this out! No talking.'):'Scan the QR code on the TV again.';
+  OPTS=(c.t||'').split('|').filter(Boolean);if(trace)OPTS=OPTS.slice(0,1);PI=0;setWord(0);
+  $('pick').classList.toggle('hid',OPTS.length<2);
+  $('verb').textContent=!c.t?'Scan the QR code on the TV again.':OPTS.length>1?(draw?'Swipe to pick one, then draw it! No letters or numbers.':'Swipe to pick one, then act it out! No talking.'):(draw?'Draw this! No letters or numbers.':'Act this out! No talking.');
   $('who').textContent=c.n?c.n+"'s secret card":'Your secret card';
   $('guide').innerHTML=trace?TR[+c.tr]:'';
   ['pad','tools','showd'].forEach(id=>$(id).classList.toggle('hid',!draw));
@@ -163,7 +178,7 @@ if(LIVE){
   }catch(e){fail()}
   // phones drop the link when the screen locks: reconnect when it comes back
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!(lvConn&&lvConn.open)&&pr){if(pr.disconnected){try{pr.reconnect()}catch(e){}}setTimeout(()=>link(false),400)}});
-  sb.onclick=()=>{send({t:'go'});w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
+  sb.onclick=()=>{send({t:'go',pick:PI});if(OPTS.length>1){$('verb').textContent=card.g==='d'?'Draw this! No letters or numbers.':'Act this out! No talking.'}w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
     st.textContent=card.g==='d'?'Go! Draw here and it shows on the TV.':'Go! Act it out, no talking!';
     tip(card.g==='d'?'Everyone is watching the TV. Keep your card hidden!':'Keep your card hidden!');
     fit();drawAll()};
