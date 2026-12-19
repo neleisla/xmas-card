@@ -54,6 +54,16 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
 .timeup.ch .card{opacity:.5}
 .card,.wrap{box-sizing:border-box;min-width:0;max-width:100%}.card b{max-width:100%}
 .owner{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.owner .tl{box-shadow:none;padding:5px 12px!important;font-size:14px!important}.live:not(.ch) .owner{display:none}
+.hmode>:not(#hm):not(.top){display:none!important}.hmode{gap:12px}
+.hm{width:100%;display:grid;gap:10px;justify-items:center}
+.hmhead{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.hmteam{font-weight:700;font-size:20px;border-radius:999px;padding:8px 18px;background:var(--ink);color:#fff}
+.hmlv{display:flex;align-items:center;gap:6px;font-weight:700;background:rgba(255,255,255,.55);border-radius:999px;padding:4px 14px 4px 4px}.hmlv b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;font:400 22px 'Dela Gothic One',sans-serif}.hmlv.low b{background:#c0392b}
+.hmw{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 16px;font:400 clamp(22px,8vw,34px) 'Dela Gothic One',sans-serif}.hmw span{display:flex;gap:4px}.hmw i{font-style:normal;width:1.05em;text-align:center;border-bottom:4px solid currentColor;line-height:1.2}
+.hmclue,.hmmsg{margin:0;font-weight:600;text-align:center}.hmmsg{min-height:1.3em}
+.hmkb{width:100%;display:grid;gap:6px;margin-top:6px}.hmkb div{display:flex;gap:5px;justify-content:center}
+.hmkb button{flex:1 1 0;max-width:44px;height:54px;padding:0;border-radius:10px;font:700 20px Fredoka,sans-serif;box-shadow:0 3px 0 rgba(0,0,0,.2);background:var(--cream);color:var(--ink)}
+.hmkb button.hit{background:#2e9e5b;color:#fff;box-shadow:none}.hmkb button.miss{background:transparent;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2);opacity:.5;text-decoration:line-through}
 .pic{display:block;font-size:clamp(90px,30vw,150px);line-height:1.1;margin-bottom:6px}.hidden .pic{filter:blur(18px)}
 .pick{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
 .pick button{background:var(--cream);color:var(--ink);width:44px;height:44px;padding:0;font-size:28px;line-height:1;box-shadow:none}
@@ -80,6 +90,9 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
   <p class="lvs hid" id="lvs">Connecting to the TV…</p>
   <div class="btns"><button id="startb" class="hid big" disabled>Start</button><button id="hide">Hide card</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
+  <div class="hm hid" id="hm"><div class="hmhead"><span id="hmteam" class="hmteam">Connecting…</span><span class="hmlv"><b id="hmleft">-</b> <span id="hmlt">goes left</span></span></div>
+    <div class="hmw" id="hmw"></div><p class="hmclue" id="hmclue"></p><p class="hmmsg" id="hmmsg">Linking to the TV…</p>
+    <div class="hmkb" id="hmkb"></div><button id="hmnext" class="hid big">Next word</button></div>
   <p class="owner hid" id="owner">This is <b id="ownn"></b> <button class="tl" id="rename">Rename</button></p>
   <p class="tip">Keep your screen to yourself! When you're ready, tell them to press Start on the TV.</p>
 </div>
@@ -181,15 +194,28 @@ function waiting(){
   $('who').textContent='Linked to the TV';st.textContent="All done! Keep this page open. When it's the turn of someone who uses this phone, their card pops up here.";
   tip('Sharing this phone? When the TV shows someone new, tap "Send to '+(LBL||'this')+"'s phone\" on the TV. No scanning needed.");
 }
-showCard(card);
+const HM=p.get('g')==='h';
+if(HM){w.classList.add('hmode');$('hm').classList.remove('hid');
+  $('hmkb').innerHTML=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(r=>'<div>'+[...r].map(l=>'<button data-l="'+l+'">'+l+'</button>').join('')+'</div>').join('');
+  $('hmkb').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;b.disabled=true;send({t:'k',l:b.dataset.l});try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}};
+  $('hmnext').onclick=()=>send({t:'nw'});
+  if(!LIVE)$('hmmsg').textContent='Open the games at neleisla.github.io/xmas-card/tv and scan the QR code again.'}
+else showCard(card);
+function hmState(m){setLook(m.l);if(!m.view){$('hmteam').textContent='Hangman';$('hmmsg').textContent='Waiting for hangman on the TV…';return}
+  $('hmteam').textContent=m.done?'Look at the TV!':m.team+"'s turn";$('hmteam').style.background=m.done?'':m.col;
+  $('hmleft').textContent=m.left;$('hmlt').textContent=m.left===1?'go left':'goes left';$('hmleft').parentNode.classList.toggle('low',m.left<=2);
+  $('hmw').innerHTML=m.w.split(' ').map(x=>'<span>'+[...x].map(c=>'<i>'+(c==='_'?'&nbsp;':c)+'</i>').join('')+'</span>').join('');
+  $('hmclue').textContent='Clue: '+m.hint;$('hmmsg').textContent=m.msg||'Tap a letter for your team.';
+  $('hmkb').querySelectorAll('button').forEach(b=>{const l=b.dataset.l,u=m.g.includes(l);b.className=u?(m.hit.includes(l)?'hit':'miss'):'';b.disabled=u||m.done});
+  $('hmnext').classList.toggle('hid',!m.done||/Game over/.test(m.msg))}
 
 if(LIVE){
   st.classList.remove('hid');
   let got=false,pr=null,tries=0,DV,pong=Date.now();try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
-  const fail=()=>{if(got||w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
+  const fail=()=>{if(got||w.classList.contains('live'))return;if(HM)$('hmmsg').textContent="Couldn't reach the TV. Scan the QR code on the TV again.";st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
-    c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first,pn:PN()});if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}});
+    c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:HM?'':p.get('n'),dv:DV,has:first,pn:PN(),hm:HM?1:0});if(HM)$('hmmsg').textContent='Linked! Waiting for the TV…';else if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m)});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);
