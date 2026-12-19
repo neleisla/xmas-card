@@ -56,6 +56,9 @@ body:has(.live){padding:10px 10px 64px;min-height:100dvh;place-items:start cente
 .card{touch-action:pan-y;user-select:none}.card b.sl{animation:sl .25s ease}@keyframes sl{from{opacity:0;transform:translateX(var(--dx,30px))}}
 .live .pick,.waiting .pick{display:none!important}
 .sz{width:32px!important;height:32px!important}.tl{font-size:13px!important;padding:6px 10px!important}.tools .sw{gap:5px}
+.timeup .lvs{font:400 clamp(30px,10vw,46px)/1.1 'Dela Gothic One',sans-serif;color:var(--ink);order:-1;background:var(--acc);border-radius:18px;padding:10px 22px;box-shadow:0 5px 0 rgba(0,0,0,.2);animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.timeup .pad,.timeup .tools{opacity:.45;pointer-events:none}.timeup .tip{display:block!important}
+@keyframes pop{from{transform:scale(.6)}}
 .hid{display:none!important}
 </style>
 </head>
@@ -113,7 +116,7 @@ const seg=(s,a,b)=>{const w=W(),h=H();ctx.globalCompositeOperation=s.er?'destina
 const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
 const drawAll=()=>{wipe();strokes.forEach(s=>s.p.forEach((q,i)=>seg(s,s.p[i-1]||q,q)))};
 const showing=()=>w.classList.contains('showing');
-cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
+cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart')||w.classList.contains('timeup'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
 cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);send({t:'m',x,y})});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
 // replay: pauses between strokes squeezed to at most 0.4s, whole thing at most 10s
@@ -142,7 +145,7 @@ const st=$('lvs'),sb=$('startb');
 function showCard(c){
   card=c;const draw=c.g==='d',trace=draw&&c.tr!=null&&c.tr!==''&&!!TR[+c.tr];
   playing++;strokes=[];cur=null;down=false;
-  w.classList.remove('hidden','showing','live','waiting');hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
+  w.classList.remove('hidden','showing','live','waiting','timeup');hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
   OPTS=(c.t||'').split('|').filter(Boolean);if(trace)OPTS=OPTS.slice(0,1);PI=0;setWord(0);
   $('pick').classList.toggle('hid',OPTS.length<2);
   $('verb').textContent=!c.t?'Scan the QR code on the TV again.':OPTS.length>1?(draw?'Swipe to pick one, then draw it! No letters or numbers.':'Swipe to pick one, then act it out! No talking.'):(draw?'Draw this! No letters or numbers.':'Act this out! No talking.');
@@ -157,7 +160,7 @@ function showCard(c){
   fit();wipe();
 }
 function waiting(){
-  playing++;w.classList.remove('prestart','live','showing','hidden');w.classList.add('waiting');sb.classList.add('hid');
+  playing++;w.classList.remove('prestart','live','showing','hidden','timeup');w.classList.add('waiting');sb.classList.add('hid');
   $('who').textContent='Linked to the TV';st.textContent="All done! Keep this page open. When it's the turn of someone who uses this phone, their card pops up here.";
   tip('Sharing this phone? When the TV shows someone new, tap "Send to '+(LBL||'this')+"'s phone\" on the TV. No scanning needed.");
 }
@@ -169,7 +172,7 @@ if(LIVE){
   const fail=()=>{if(got||w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
     c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first});if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='lbl')LBL=m.label});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip('Pens down! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl')LBL=m.label});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);
