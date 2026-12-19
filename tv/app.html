@@ -610,10 +610,28 @@ function chPick(){const c=chState(),T=S.teams.map((t,i)=>i).filter(i=>S.teams[i]
   if(cand.length>1&&c.p&&ti===c.p.t){ti=cand.filter(x=>x!==c.p.t)[Math.floor(Math.random()*(cand.length-1))]}
   const M=S.teams[ti].members,pc=m=>c.played[m.n]||0,mm=Math.min(...M.map(pc)),mc=M.filter(m=>pc(m)===mm),m=mc[Math.floor(Math.random()*mc.length)];
   c.p={t:ti,n:m.n,a:m.a};c.step='who';c.card=null;S.cur={t:ti,n:m.n};S.tier=m.a}
-function chCard(){LV.qr=false;const c=chState(),a=c.p.a,deck=DK()[a],k=S.game+a;let used=S.used[k]||[];if(used.length>=deck.length)used=[];const left=deck.map((_,i)=>i).filter(i=>!used.includes(i)&&i!==c.card).sort(()=>Math.random()-.5),pick=left[0];
-  // grown-ups and kids 6+ swipe between 3 cards on their phone; little ones get one
-  const n=a==='y'?1:3,opts=[pick,...left.slice(1,n)];for(const i of deck.map((_,i)=>i).sort(()=>Math.random()-.5)){if(opts.length>=n)break;if(!opts.includes(i)&&i!==c.card)opts.push(i)}
-  opts.forEach(i=>{if(!used.includes(i))used.push(i)});S.used[k]=used;c.card=pick;c.opts=opts;c.step='card';setT(chT(a))}
+function chCard(){LV.qr=false;const c=chState(),a=c.p.a,deck=DK()[a],k=S.game+a,pn=c.p.n,n=a==='y'?1:3;
+  // pressed Different card: the cards just offered go back in the pile for later
+  if(c.step==='card'&&c.opts&&c.opts.length&&!c.ret)chReturn(c,null);
+  S.dn=S.dn||{};S.back=S.back||{};const dn=S.dn[k]=(S.dn[k]||0)+1;
+  let used=S.used[k]||[],back=(S.back[k]||[]).filter(b=>b.i<deck.length);
+  // a skipped card waits a few deals (never the very next player), and never comes back to the same person on their next go
+  const ok=i=>{const b=back.find(x=>x.i===i);return!b||(dn>=b.at&&!(b.pn===pn&&(c.played[pn]||0)<=b.pt))};
+  const shuf=x=>{for(let j=x.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[x[j],x[r]]=[x[r],x[j]]}return x};
+  let left=shuf(deck.map((_,i)=>i).filter(i=>!used.includes(i)&&i!==c.card&&ok(i)));
+  if(left.length<n){used=[];left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card&&ok(i)))}
+  if(left.length<n)left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card));
+  // cards skipped together never show up together again
+  const pr=(S.pairs=S.pairs||{})[k]||[],apart=(i,j)=>!pr.some(q=>(q[0]===i&&q[1]===j)||(q[0]===j&&q[1]===i));
+  const opts=[];for(const i of left){if(opts.length>=n)break;if(opts.every(j=>apart(i,j)))opts.push(i)}
+  for(const i of left){if(opts.length>=n)break;if(!opts.includes(i))opts.push(i)}
+  opts.forEach(i=>{if(!used.includes(i))used.push(i)});S.used[k]=used;S.back[k]=back.filter(b=>!opts.includes(b.i));
+  c.card=opts[0];c.opts=opts;c.ret=false;c.step='card';setT(chT(a))}
+// put offered-but-not-played cards back in the pile, to come back 2 to 5 deals later
+function chReturn(c,keep){const k=S.game+c.p.a,dn=(S.dn&&S.dn[k])||0;S.back=S.back||{};const back=S.back[k]=S.back[k]||[];let used=S.used[k]||[];
+  for(const i of c.opts||[]){if(i===keep)continue;used=used.filter(x=>x!==i);back.push({i,at:dn+2+Math.floor(Math.random()*4),pn:c.p.n,pt:(c.played[c.p.n]||0)+(keep==null?1:0),g:dn})}
+  const sk=(c.opts||[]).filter(i=>i!==keep);S.pairs=S.pairs||{};const pr=S.pairs[k]=S.pairs[k]||[];sk.forEach((i,x)=>sk.slice(x+1).forEach(j=>pr.push([i,j])));
+  S.used[k]=used;c.ret=true}
 function chTexts(){const c=chState(),d=DK()[c.p.a];return(c.opts&&c.opts.length&&c.opts[0]===c.card?c.opts:[c.card]).map(i=>d[i]).join('|')}
 function chChoose(i){const c=chState(),o=c.opts||[];if(o[i]==null||o[i]===c.card)return;c.card=o[i];LV.sent=S.game+'|'+c.p.n+'|'+c.card;save()}
 function chDone(){const c=chState(),pn=c.p&&c.p.n,pd=pn&&LV.who[pn];chPick();save();if(pd&&lvDev(pd)&&LV.who[c.p.n]!==pd)lvTo(pn,{t:'wait'});renderGame()}
@@ -630,9 +648,12 @@ function chHTML(){const c=chState();if(!hasM())return`<p class="meta">Make the t
   // cards saved by an older version had no choices: add two more
   if(c.step==='card'&&c.card!=null&&c.p.a!=='y'&&!(c.opts&&c.opts[0]===c.card&&c.opts.length>1)){const d=DK()[c.p.a],o=[c.card];for(const i of d.map((_,i)=>i).sort(()=>Math.random()-.5)){if(o.length>=3)break;if(!o.includes(i))o.push(i)}c.opts=o;save()}
   const p=c.p,tn=S.teams[p.t].name,col=TEAMC[p.t],sec=chT(p.a),T=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length),round=Math.min(...T.map(i=>c.turns[i]||0))+1,
-  AGL={y:'Ages 3 to 5',g:'Ages 6 to 8',r:'Ages 9 to 14',o:'Grown-up'};
-  const set=`<details class="chset"><summary>Settings: card screen and timers</summary><div class="step" style="justify-content:center;margin:10px 0 4px"><strong>Cards show on</strong><span class="seg">${[['phone','Players\' phones'],['tv','This screen']].map(([k,l])=>`<button data-con="${k}" aria-pressed="${(S.cardOn||'phone')===k}" style="width:auto;padding:0 14px">${l}</button>`).join('')}</span></div><div class="chrow">${[['y','3 to 5'],['g','6 to 8'],['r','9 to 14'],['o','Grown-ups']].map(([k,l])=>`<div class="chage"><span>${l}</span><div class="pts"><button data-cht="${k}" data-n="-15" aria-label="Less time for ${l}">−</button><b>${chT(k)}s</b><button data-cht="${k}" data-n="15" aria-label="More time for ${l}">+</button></div></div>`).join('')}</div></details>`;
-  const turns=`<div class="chturns">Round ${round}: ${T.map(i=>`<span style="background:${TEAMC[i]}">${esc(S.teams[i].name)} ${'●'.repeat(c.turns[i]||0)||'·'}</span>`).join('')}</div>`;
+  AGL={y:'Ages 3 to 5',g:'Ages 6 to 8',r:'Ages 9 to 14',o:'Grown-up'},NR=S.rounds==null?3:S.rounds;
+  const set=`<details class="chset"><summary>Settings: rounds, card screen and timers</summary><div class="step" style="justify-content:center;margin:10px 0 4px"><strong>Rounds</strong><div class="pts"><button data-rnd="-1" aria-label="Fewer rounds">−</button><b>${NR||'No limit'}</b><button data-rnd="1" aria-label="More rounds">+</button></div></div><div class="step" style="justify-content:center;margin:10px 0 4px"><strong>Cards show on</strong><span class="seg">${[['phone','Players\' phones'],['tv','This screen']].map(([k,l])=>`<button data-con="${k}" aria-pressed="${(S.cardOn||'phone')===k}" style="width:auto;padding:0 14px">${l}</button>`).join('')}</span></div><div class="chrow">${[['y','3 to 5'],['g','6 to 8'],['r','9 to 14'],['o','Grown-ups']].map(([k,l])=>`<div class="chage"><span>${l}</span><div class="pts"><button data-cht="${k}" data-n="-15" aria-label="Less time for ${l}">−</button><b>${chT(k)}s</b><button data-cht="${k}" data-n="15" aria-label="More time for ${l}">+</button></div></div>`).join('')}</div></details>`;
+  const turns=`<div class="chturns">Round ${Math.min(round,NR||round)}${NR?' of '+NR:''}: ${T.map(i=>`<span style="background:${TEAMC[i]}">${esc(S.teams[i].name)} ${'●'.repeat(c.turns[i]||0)||'·'}</span>`).join('')}</div>`;
+  // every team has played the set number of rounds: game over
+  if(NR&&round>NR&&c.step==='who'){const top=Math.max(...T.map(i=>S.teams[i].pts||0)),win=T.filter(i=>(S.teams[i].pts||0)===top);
+    return`<div class="chwho"><span class="chpill" style="background:var(--acc);color:var(--ink)">${NR} round${NR>1?'s':''} done!</span><h3 class="disp chname">${win.length>1?'It\'s a tie!':esc(S.teams[win[0]].name)+' win!'}</h3><p class="chlook">${win.length>1?win.map(i=>esc(S.teams[i].name)).join(' and ')+' are joint winners.':'Well done, '+esc(S.teams[win[0]].name)+'!'}</p><div class="chturns" style="margin-top:8px">${T.slice().sort((a,b)=>(S.teams[b].pts||0)-(S.teams[a].pts||0)).map(i=>`<span style="background:${TEAMC[i]}">${esc(S.teams[i].name)} ${S.teams[i].pts||0} ${(S.teams[i].pts||0)===1?'pt':'pts'}</span>`).join('')}</div><div class="row" style="justify-content:center;align-items:center;flex-wrap:nowrap;gap:14px;margin:18px 0 24px"><button class="cta" id="chagain" style="min-width:0;margin:0">Play again <i>&#8635;</i></button><button class="b alt" id="chmore">One more round</button></div></div>${set}`}
   if(c.step==='who')return`<div class="chwho"><span class="chpill" style="background:${col}">Next up for ${esc(tn)}</span><h3 class="disp chname">${esc(p.n)}</h3><p class="chsub">${AGL[p.a]} card · ${sec} seconds to ${isDraw()?'draw':'act'}</p><p class="chlook">${S.cardOn==='tv'?`Everyone else, look away! ${esc(p.n)}, come and see your card.`:(lvPh(p.n)?(LV.dev[LV.who[p.n]].label===p.n?`${esc(p.n)}, get your phone ready. Your card goes straight to it.`:`${esc(p.n)}, grab ${esc(LV.dev[LV.who[p.n]].label)}'s phone. Your card goes straight to it.`):`${esc(p.n)}, grab a phone. You'll scan your secret card from the screen.`)}</p><div class="row" style="justify-content:center"><button class="cta" id="chshow" style="min-width:0">${S.cardOn==='tv'?'Show my card <i>&#128065;</i>':lvPh(p.n)?'Send my card <i>&rarr;</i>':'Show my QR code <i>&rarr;</i>'}</button><button class="b alt" id="chskip">Pick someone else</button></div>${S.cardOn!=='tv'&&lvPh(p.n)?`<p class="meta" style="margin-top:10px"><button class="b alt sm" id="lvchg">Change phone</button></p>`:''}${S.cardOn!=='tv'&&!lvPh(p.n)&&Object.keys(LV.dev).some(lvDev)?`<p class="chsub" style="margin-top:10px">Sharing a phone? ${Object.keys(LV.dev).filter(lvDev).map(d=>`<button class="b sm" data-dev="${esc(d)}">Send to ${esc(LV.dev[d].label)}'s phone</button>`).join(' ')}</p>`:''}</div>${turns}${set}`;
   if(S.cardOn!=='tv'){const cd=DK()[p.a][c.card],tr=isDraw()&&p.a==='y',url=CARDURL+'?v='+Date.now().toString(36)+'#g='+(isDraw()?'d':'c')+'&l='+LOOK+'&t='+encodeURIComponent(chTexts())+(tr?'&tr='+c.card:'')+(LV.id?'&p='+LV.id+'&n='+encodeURIComponent(p.n):'');
     if(lvPh(p.n)&&!LV.qr){lvSendCard();return`<div class="chqr"><div class="chqa"><span class="chpill" style="background:${col}">Playing for ${esc(tn)}</span><h3 class="disp chname sm">${esc(p.n)}</h3><p class="chlook">${LV.dev[LV.who[p.n]].label===p.n?`${esc(p.n)}, your card is on your phone now!`:`${esc(p.n)}, grab ${esc(LV.dev[LV.who[p.n]].label)}'s phone. Your card is on it now!`}</p><p class="chsub">${isDraw()?`Press Start on the phone. The timer starts here and the drawing shows up live.${tr?' The dotted lines only show on the phone.':''}`:'Press Start on the phone and the timer starts here.'}</p>${isDraw()?`<p class="chsub">The team that guesses scores, and so does ${esc(tn)}.</p>`:''}<div class="row"><button class="cta" id="chgo" style="min-width:0">Start ${sec}s <i>&#9654;</i></button><button class="b alt" id="chnew">Different card</button></div><p class="meta"><button class="b alt sm" id="lvchg">Change phone</button></p></div><div class="phsent" style="--tc:${col}" aria-hidden="true"><div class="phs"><b>Card sent!</b><span>${esc(LV.dev[LV.who[p.n]].label)}'s phone</span></div></div></div>${turns}${set}`}
@@ -810,7 +831,7 @@ document.addEventListener('pointermove',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>
 document.addEventListener('pointerup',e=>{clearTimeout(pt);if(sx!=null){const dx=e.clientX-sx,dy=Math.abs(e.clientY-sy);sx=null;const g=GAMES.find(x=>x.id===S.game);if(dx<-70&&dy<80&&g.deck&&!g.quiz){if(S.reveal)peek(false);nextCard();return}}if(S&&S.reveal)peek(false)},true);
 ['pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(pt);if(S&&S.reveal)peek(false)},true));
 function openFocus(){closeFocus();const c=S.cur,has=c&&c.t!=null,tn=has?S.teams[c.t].name:'';const d=document.createElement('div');d.id='focus';d.className='focus';
-  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p><div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" title="${esc(t.name)}">${esc(m.n)}</button>`)).join('')+`</div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
+  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p><div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" title="${esc(t.name)}">${esc(m.n)}</button>`)).join('')+`<button class="b alt" id="fnone">Nobody guessed it</button></div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>${S.game==='charades'?'<button class="b alt" id="fnone">Nobody guessed it</button>':''}`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
   document.body.appendChild(d);drawTimer();$('fgot')?.focus();if(lp){LV.strokes=[];lvFit()}}
 function closeFocus(){$('focus')?.remove()}
 document.addEventListener('click',e=>{
@@ -834,6 +855,9 @@ document.addEventListener('click',e=>{
   if(t.id==='phhide'){$('phcard').hidden=true;return}
   if(t.dataset.con){S.cardOn=t.dataset.con;save();renderGame();const d=$('game').querySelector('.chset');if(d)d.open=true;return}
   if(t.id==='cardtv'){S.cardOn='tv';save();renderGame();return}
+  if(t.dataset.rnd){S.rounds=Math.max(0,Math.min(10,(S.rounds==null?3:S.rounds)+ +t.dataset.rnd));save();const o=$('game').querySelector('.chset')?.open;renderGame();const d=$('game').querySelector('.chset');if(d)d.open=o;return}
+  if(t.id==='chagain'){const c=chState();c.turns={};c.played={};c.step='who';chPick();save();renderGame();return}
+  if(t.id==='chmore'){S.rounds=(S.rounds==null?3:S.rounds)+1;save();renderGame();return}
   if(t.dataset.cht){S.chTime=S.chTime||{...CHT};S.chTime[t.dataset.cht]=Math.max(15,Math.min(180,S.chTime[t.dataset.cht]+ +t.dataset.n));save();const o=$('game').querySelector('.chset')?.open;renderGame();const d=$('game').querySelector('.chset');if(d)d.open=o;return}
   if(t.id==='chshow'){chCard();save();renderGame();return}
   if(t.id==='chnew'){chCard();save();renderGame();return}
@@ -841,7 +865,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.dev){const c=chState();if(c.p){LV.who[c.p.n]=t.dataset.dev;lvSaveLinks();LV.sent='';if(c.step==='who')chCard();save();renderGame()}return}
   if(t.id==='lvchg'){const c=chState();if(c.p){const d=LV.who[c.p.n];if(c.step==='card'&&d)lvTo(c.p.n,{t:'wait'});delete LV.who[c.p.n];LV.sent='';lvSaveLinks();renderGame()}return}
   if(t.id==='lvqr'){LV.qr=true;renderGame();return}
-  if(t.id==='chgo'){const c=chState();S.cur={t:c.p.t,n:c.p.n};c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
+  if(t.id==='chgo'){const c=chState();S.cur={t:c.p.t,n:c.p.n};c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;if(!c.ret)chReturn(c,c.card);c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
   if(t.id==='next')nextCard();
   else if(t.id==='show'){const g=GAMES.find(x=>x.id===S.game);if(g.quiz&&S.card!=null){S.reveal=!S.reveal;$('show').innerHTML=showBody(g);save()}}
   else if(t.id==='shuf'){split();renderGame()}
@@ -853,6 +877,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='fpause')toggleT();
   else if(t.id==='fclose'){stopT();closeFocus();if((S.game==='charades'||S.game==='draw')&&chState().step==='go'){chDone()}drawTimer()}
   else if(t.dataset.dg!=null){const dr=S.cur.t,g=+t.dataset.dg;point(g,1);if(dr!==g)point(dr,1);stopT();closeFocus();chDone()}
+  else if(t.id==='fnone'){stopT();closeFocus();chDone();return}
   else if(t.id==='fgot'&&S.game==='charades'){point(S.cur.t,1);stopT();closeFocus();chDone()}
   else if(t.id==='fnext'){stopT();closeFocus();chDone()}
   else if(t.id==='fgot'){point(S.cur.t,1);stopT();closeFocus();setT(tTotal);const s=$('show');if(s)s.innerHTML='<span>Well done!<small>Swipe left or tap Next player</small></span>'}
