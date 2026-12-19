@@ -53,6 +53,7 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
 .live.ch .lvs{font-size:24px}.live.ch .card{padding:clamp(28px,8vh,60px) 22px}
 .timeup.ch .card{opacity:.5}
 .card,.wrap{box-sizing:border-box;min-width:0;max-width:100%}.card b{max-width:100%}
+.owner{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.owner .tl{box-shadow:none;padding:5px 12px!important;font-size:14px!important}.live:not(.ch) .owner{display:none}
 .pic{display:block;font-size:clamp(90px,30vw,150px);line-height:1.1;margin-bottom:6px}.hidden .pic{filter:blur(18px)}
 .pick{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
 .pick button{background:var(--cream);color:var(--ink);width:44px;height:44px;padding:0;font-size:28px;line-height:1;box-shadow:none}
@@ -79,6 +80,7 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
   <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
   <p class="lvs hid" id="lvs">Connecting to the TV…</p>
   <div class="btns"><button id="startb" class="hid big" disabled>Start</button><button id="hide">Hide card</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
+  <p class="owner hid" id="owner">This is <b id="ownn"></b> <button class="tl" id="rename">Rename</button></p>
   <p class="tip">Keep your screen to yourself! When you're ready, tell them to press Start on the TV.</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
@@ -99,7 +101,10 @@ const hb=$('hide');hb.onclick=()=>{w.classList.toggle('hidden');hb.textContent=w
 
 // Live link to the TV (only when the QR code carries the TV's id)
 const pid=p.get('p'),LIVE=!!pid&&typeof Peer!=='undefined';
-let lvConn=null,LBL='';const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}catch(e){}};
+let lvConn=null,LBL='';
+const PN=()=>{try{return localStorage.getItem('xmas-phname')||''}catch(e){return''}};
+function showOwner(){const o=$('owner');if(!o||!LBL)return;o.classList.remove('hid');$('ownn').textContent=LBL.endsWith('s')?LBL+"' phone":LBL+"'s phone"}
+$('rename').onclick=()=>{const v=(prompt('Whose phone is this? For example: Mum, Uncle Ray, Nurah',LBL||'')||'').trim().slice(0,24);if(!v)return;try{localStorage.setItem('xmas-phname',v)}catch(e){}LBL=v;showOwner();send({t:'name',label:v})};const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}catch(e){}};
 
 // Drawing pad: strokes kept as fractions of the pad, with times, so they can be replayed and sent to the TV
 const pad=$('pad'),cv=$('cv'),ctx=cv.getContext('2d');
@@ -183,8 +188,8 @@ if(LIVE){
   let got=false,pr=null,tries=0,DV,pong=Date.now();try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
   const fail=()=>{if(got||w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
-    c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first});if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl')LBL=m.label});
+    c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first,pn:PN()});if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);

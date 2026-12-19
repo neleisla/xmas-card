@@ -927,10 +927,12 @@ function lvMsg(cn,m){
   const cur=(S.game==='draw'||S.game==='charades')&&chState().p,mine=cur&&lvPh(cur.n)===cn;
   if(m.t==='ping'){try{cn.send({t:'pong'})}catch(e){}if(cn.dv&&LV.dev[cn.dv]&&LV.dev[cn.dv].conn!==cn){LV.dev[cn.dv].conn=cn}return}
   if(m.t==='hi'){const d=String(m.dv||Math.random());const old=LV.dev[d];if(old&&old.conn!==cn){try{old.conn.close()}catch(e){}}
-      LV.dev[d]={conn:cn,label:(old&&old.label)||m.n||'A'};cn.dv=d;try{cn.send({t:'lbl',label:LV.dev[d].label})}catch(e){}lvSaveLinks();if(m.n&&!LV.who[m.n])LV.who[m.n]=d;else if(m.n&&m.has)LV.who[m.n]=d;
+      LV.dev[d]={conn:cn,label:(m.pn&&String(m.pn).slice(0,24))||(old&&old.label)||m.n||'A'};cn.dv=d;try{cn.send({t:'lbl',label:LV.dev[d].label})}catch(e){}lvSaveLinks();if(m.n&&!LV.who[m.n])LV.who[m.n]=d;else if(m.n&&m.has)LV.who[m.n]=d;
       // a phone that just scanned already shows this card; one that reconnected gets it again
       if(cur&&LV.who[cur.n]===d)LV.sent=m.has&&m.n===cur.n?S.game+'|'+cur.n+'|'+chState().card:'';
       if(S.view==='games'&&!$('focus'))renderGame();else if(cur&&LV.who[cur.n]===d)lvSendCard();return}
+  // the phone's owner renamed it ("Mum" rather than the first person who scanned)
+  if(m.t==='name'&&cn.dv&&LV.dev[cn.dv]){const l=String(m.label||'').trim().slice(0,24);if(l){LV.dev[cn.dv].label=l;lvSaveLinks();try{cn.send({t:'lbl',label:l})}catch(e){}if(S.view==='games'&&!$('focus'))renderGame()}return}
   if(!mine)return;
   if(m.t==='go'){if(m.pick!=null)chChoose(+m.pick);const b=$('chgo');if(b&&!$('focus'))b.click();return}
   if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
