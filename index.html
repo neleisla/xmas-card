@@ -34,7 +34,7 @@ button.alt{background:transparent;box-shadow:inset 0 0 0 3px var(--ink)}
 .tools{width:100%;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.55);border-radius:24px;padding:12px}
 .sw{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center}
 .tools button{box-shadow:none;padding:0;min-width:0;box-sizing:border-box;flex:none}
-#cols{gap:5px;flex-wrap:nowrap}.col{width:30px;height:30px;border-radius:50%;border:3px solid #fff!important;box-shadow:0 0 0 2px rgba(0,0,0,.15)!important}
+#cols{gap:4px;flex-wrap:nowrap}.col{width:30px;height:30px;border-radius:50%;border:3px solid #fff!important;box-shadow:0 0 0 2px rgba(0,0,0,.15)!important}
 .col.on,.sz.on{outline:4px solid var(--ink);outline-offset:2px}
 .sz{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center}.sz i{display:block;border-radius:50%;background:var(--ink)}
 .tl{background:#fff;color:var(--ink);font-size:15px;padding:8px 13px!important;border-radius:999px}.tl.on{background:var(--ink);color:var(--cream)}
@@ -97,7 +97,7 @@ let lvConn=null,LBL='';const send=m=>{try{if(lvConn&&lvConn.open)lvConn.send(m)}
 // Drawing pad: strokes kept as fractions of the pad, with times, so they can be replayed and sent to the TV
 const pad=$('pad'),cv=$('cv'),ctx=cv.getContext('2d');
 let card={g:p.get('g'),t:p.get('t')||'',tr:p.get('tr'),n:p.get('n')};
-const COLS=['ink','#e23b3b','#f28c28','#f5c518','#2e9e5b','#2f6fd6','#8a4fd1','#8b5a2b'];
+const COLS=['ink','#ffffff','#e23b3b','#f28c28','#f5c518','#2e9e5b','#2f6fd6','#8a4fd1','#8b5a2b'];
 let col='ink',wid=.028,er=false;
 const ink=()=>getComputedStyle(document.body).getPropertyValue('--ink').trim()||'#222';
 const cols=$('cols');
@@ -165,11 +165,11 @@ showCard(card);
 
 if(LIVE){
   st.classList.remove('hid');
-  let got=false,pr=null,tries=0,DV;try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
+  let got=false,pr=null,tries=0,DV,pong=Date.now();try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
   const fail=()=>{if(got||w.classList.contains('live'))return;st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
-    c.on('open',()=>{got=true;tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first});if(!w.classList.contains('waiting'))st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='lbl')LBL=m.label});
+    c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:p.get('n'),dv:DV,has:first});if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n});st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='lbl')LBL=m.label});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);
@@ -178,6 +178,11 @@ if(LIVE){
     pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
     pr.on('error',()=>{if(!got)fail()});
   }catch(e){fail()}
+  // keep trying while the TV is away (refreshed, asleep)
+  // heartbeat: if the TV stops answering (refreshed, asleep), drop the link and reconnect
+  setInterval(()=>{if(!got||!pr||pr.destroyed)return;
+    if(lvConn&&lvConn.open){send({t:'ping'});if(Date.now()-pong>11000){const c=lvConn;lvConn=null;pong=Date.now();try{c.close()}catch(e){}st.textContent='Reconnecting to the TV…';link(false)}return}
+    if(pr.disconnected){try{pr.reconnect()}catch(e){}}else{pong=Date.now();link(false)}},4000);
   // phones drop the link when the screen locks: reconnect when it comes back
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!(lvConn&&lvConn.open)&&pr){if(pr.disconnected){try{pr.reconnect()}catch(e){}}setTimeout(()=>link(false),400)}});
   sb.onclick=()=>{send({t:'go',pick:PI});if(OPTS.length>1){$('verb').textContent=card.g==='d'?'Draw this! No letters or numbers.':'Act this out! No talking.'}w.classList.remove('prestart');w.classList.add('live');sb.classList.add('hid');
