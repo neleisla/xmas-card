@@ -506,6 +506,12 @@ body.noflake .snow,body.noflake #santa{display:none}
 .fppl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px}.fppl .b{margin:0}
 .focus.live .fppl{max-width:none}
 .fq{flex-basis:100%;text-align:center}
+
+.qa{background:#fff!important;color:var(--ink)!important;box-shadow:0 0 0 3px rgba(0,0,0,.08),0 6px 0 rgba(0,0,0,.10)!important;outline:0!important}
+.qlet{font-style:normal;flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:700 20px Fredoka,sans-serif}
+.qa.ok{background:#2e9e5b!important;color:#fff!important;box-shadow:0 8px 0 rgba(0,0,0,.15)!important;opacity:1}.qa.ok .qlet{background:#fff;color:#2e9e5b}.qa.ok::after{background:#fff;color:#2e9e5b}
+.qa.bad{background:#d23c3c!important;color:#fff!important}.qa.bad .qlet{background:#fff;color:#d23c3c}.qa.bad::after{background:#fff;color:#d23c3c}
+.qa.dim{opacity:.3}
 </style>
 </head>
 <body>
@@ -690,7 +696,7 @@ function quizStage(){const q=qNow(),c=S.cur;if(!q)return`<div class="qwrap"><div
   <div class="qq"><span>${esc(q[0])}</span></div>
   ${!mc?`${st==='ask'?'':`<div class="qans"><small>Answer</small><b>${esc(q[1])}</b></div>`}${st==='ask'?`<div class="row qsteal"><button class="cta" id="qreveal" style="min-width:0;margin:0">Show the answer <i>&#128065;</i></button></div>`:st==='reveal'?`<div class="row qsteal"><button class="b go" data-qr="1">Right! +1 ${esc(tname)}</button><button class="b" data-qr="0" style="background:#c0392b;color:#fff">Wrong</button></div>`:''}`:`
   <div class="qgrid${pic?' pic':''}${O.length<4?' two':''}">${O.map((o,j)=>{const cls=st==='ask'?'':(j===okJ?' ok':(j===S.qa?' bad':' dim'));const m=pic?o.t.match(/^(\S+)\s(.*)$/):null;
-    return`<button class="qa${cls}" data-qa="${j}" style="--qc:${QCOL[j]}" ${st!=='ask'?'disabled':''}>${m?`<span class="qem">${m[1]}</span><span>${esc(m[2])}</span>`:`<span>${esc(o.t)}</span>`}</button>`}).join('')}</div>`}
+    return`<button class="qa${cls}" data-qa="${j}" ${st!=='ask'?'disabled':''}>${pic?'':`<em class="qlet">${'ABCD'[j]}</em>`}${m?`<span class="qem">${m[1]}</span><span>${esc(m[2])}</span>`:`<span>${esc(o.t)}</span>`}</button>`}).join('')}</div>`}
   ${msg||done?`<div class="row qsteal">${msg?`<p class="qmsg">${msg}</p>`:''}${done?`<button class="b go" id="next">${last?'See who won':'Next player'} &rarr;</button>`:''}</div>`:''}</div>`}
 
 // ---- rounds: every game has a set number of rounds, suggested from the teams ----
