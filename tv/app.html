@@ -697,7 +697,7 @@ function quizStage(){const q=qNow(),c=S.cur;if(!q)return`<div class="qwrap"><div
   ${!mc?`${st==='ask'?'':`<div class="qans"><small>Answer</small><b>${esc(q[1])}</b></div>`}${st==='ask'?`<div class="row qsteal"><button class="cta" id="qreveal" style="min-width:0;margin:0">Show the answer <i>&#128065;</i></button></div>`:st==='reveal'?`<div class="row qsteal"><button class="b go" data-qr="1">Right! +1 ${esc(tname)}</button><button class="b" data-qr="0" style="background:#c0392b;color:#fff">Wrong</button></div>`:''}`:`
   <div class="qgrid${pic?' pic':''}${O.length<4?' two':''}">${O.map((o,j)=>{const cls=st==='ask'?'':(j===okJ?' ok':(j===S.qa?' bad':' dim'));const m=pic?o.t.match(/^(\S+)\s(.*)$/):null;
     return`<button class="qa${cls}" data-qa="${j}" ${st!=='ask'?'disabled':''}>${pic?'':`<em class="qlet">${'ABCD'[j]}</em>`}${m?`<span class="qem">${m[1]}</span><span>${esc(m[2])}</span>`:`<span>${esc(o.t)}</span>`}</button>`}).join('')}</div>`}
-  ${msg||done?`<div class="row qsteal">${msg?`<p class="qmsg">${msg}</p>`:''}${done?`<button class="b go" id="next">${last?'See who won':'Next player'} &rarr;</button>`:''}</div>`:''}</div>`}
+  ${msg||done?`<div class="row qsteal">${msg?`<p class="qmsg">${msg}</p>`:''}${done?`<button class="b alt sm" id="qflip">${st==='right'?'Oops, mark wrong':'Oops, they got it right'}</button><button class="b go" id="next">${last?'See who won':'Next player'} &rarr;</button>`:''}</div>`:''}</div>`}
 
 // ---- rounds: every game has a set number of rounds, suggested from the teams ----
 const TMS=()=>S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length);
@@ -1044,9 +1044,10 @@ document.addEventListener('click',e=>{
   if(t.id==='cardtv'){S.cardOn='tv';save();renderGame();return}
   if(t.dataset.rnd&&t.dataset.rg){const g=t.dataset.rg;inGame(g,()=>{S.rnd=S.rnd||{};const v=t.dataset.rnd==='rec'?recR():Math.max(0,Math.min(10,NRf()+ +t.dataset.rnd));if(t.dataset.rnd==='rec')delete S.rnd[g];else S.rnd[g]=v});save();renderGame();return}
   if(t.dataset.rnd){S.rnd=S.rnd||{};const v=t.dataset.rnd==='rec'?recR():Math.max(0,Math.min(10,NRf()+ +t.dataset.rnd));if(t.dataset.rnd==='rec')delete S.rnd[S.game];else S.rnd[S.game]=v;save();const o=$('game').querySelector('.chset')?.open;renderGame();const d=$('game').querySelector('.chset');if(d)d.open=o;return}
-  if(t.id==='uundo'){ptB.forEach(([i,n,g])=>{S.teams[i].pts-=n;if(S.gp&&S.gp[g])S.gp[g][i]=(S.gp[g][i]||0)-n;const k=S.log.length-1;if(k>=0&&S.log[k][0]===i&&S.log[k][1]===n)S.log.pop()});ptB=[];$('utoast')?.classList.remove('on');renderTeams();save();if(!$('focus')&&!$('cele'))renderGame();return}
+  if(t.id==='uundo'){ptB.forEach(([i,n,g])=>{S.teams[i].pts-=n;if(S.gp&&S.gp[g])S.gp[g][i]=(S.gp[g][i]||0)-n;const k=S.log.length-1;if(k>=0&&S.log[k][0]===i&&S.log[k][1]===n)S.log.pop()});ptB=[];$('utoast')?.classList.remove('on');if(S.game==='quiz'&&S.qst==='right'){S.qst='wrong';if(S.qa==null)S.qa=-2}renderTeams();save();if(!$('focus')&&!$('cele'))renderGame();return}
   if(t.dataset.qa!=null){qAnswer(+t.dataset.qa);return}
   if(t.id==='qreveal'){if(S.qst!=='ask')return;stopT();drawTimer();S.qst='reveal';save();renderGame();return}
+  if(t.id==='qflip'){const c=S.cur;if(!c||(S.qst!=='right'&&S.qst!=='wrong'))return;const d=S.qst==='right'?-1:1;S.qst=d>0?'right':'wrong';if(d<0&&S.qa==null)S.qa=-2;if(avkOn())S.avk[c.side]=Math.max(0,(S.avk[c.side]||0)+d);else if(c.t!=null){if(d>0)stat('brain',c.n);point(c.t,d)}if(d<0){ptB=[];$('utoast')?.classList.remove('on')}else if(avkOn())jingle();save();renderGame();return}
   if(t.dataset.qr!=null){if(S.qst!=='reveal')return;const c=S.cur;if(t.dataset.qr==='1'){S.qst='right';if(avkOn())S.avk[c.side]=(S.avk[c.side]||0)+1,jingle();else if(c&&c.t!=null){stat('brain',c.n);point(c.t,1)}}else{S.qst='wrong';S.qa=-2;tone(220,0,.25,'sawtooth',.12);tone(165,.22,.4,'sawtooth',.12)}save();renderGame();return}
   if(t.dataset.qs!=null){if(S.qst!=='wrong'||S.qSteal!=null)return;const k=t.dataset.qs;if(k==='-1')S.qSteal=-1;else if(avkOn()){S.qSteal=k;S.avk[k]=(S.avk[k]||0)+1;jingle()}else{S.qSteal=+k;point(+k,1)}save();renderGame();return}
   if(t.id==='finrev'){finReveal();return}
