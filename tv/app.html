@@ -388,7 +388,7 @@ body.l3::view-transition-new(root){animation:spinin .7s .1s cubic-bezier(.3,1.5,
 .happy{margin-top:30px;padding:26px 28px;border-radius:28px;background:var(--well);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
 .happy h2{margin:0!important;font-size:clamp(26px,3vw,44px)!important}
 .pickv{text-align:left}
-body:has(#game.g-quiz) .foot{display:none}#game.g-quiz{padding-top:16px;padding-bottom:16px}.g-quiz .ghead{display:none}.g-quiz .row:has(#next){justify-content:center;margin-top:10px}.g-quiz .chturns{margin:8px 0 0}
+body:has(#game.g-quiz) .foot{display:none}#game.g-quiz{padding-top:16px;padding-bottom:16px;min-height:calc(100vh - 130px);display:flex;flex-direction:column;justify-content:center}#game.g-quiz .qq{padding-top:clamp(18px,4vh,40px);padding-bottom:clamp(18px,4vh,40px)}.g-quiz .ghead{display:none}.g-quiz .row:has(#next){justify-content:center;margin-top:10px}.g-quiz .chturns{margin:8px 0 0}
 .qwrap{display:grid;gap:12px}.qtop{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.qname{font:600 clamp(22px,2.4vw,32px) Fredoka,sans-serif}
 .qtimer{display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:999px;padding:4px 6px 4px 18px;font:700 26px Fredoka,sans-serif;font-variant-numeric:tabular-nums}.qtimer.done{background:#c0392b}.qtimer .b{margin:0;background:#fff;color:var(--ink);box-shadow:none}
 .qq{background:var(--ink);color:#fff;border-radius:26px;padding:clamp(16px,3vh,30px) 26px;text-align:center;font:600 clamp(24px,3vw,42px)/1.2 Fredoka,sans-serif;box-shadow:0 8px 0 rgba(0,0,0,.18)}
@@ -548,7 +548,6 @@ body.noflake .snow,body.noflake #santa{display:none}
 <header class="top"><button class="logo" data-v="home" aria-label="Home"><span id="mini"></span>Christmas family games</button><nav id="nav" aria-label="Games"></nav></header>
 <main id="main">
   <section class="card" id="game" aria-live="polite"></section>
-  <p class="foot">Four card levels: ages 3 to 5, 6 to 8, 9 to 14, and grown-ups. Little ones can always play with a buddy.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script>
