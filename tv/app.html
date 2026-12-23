@@ -932,7 +932,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
 function overHTML(NR,extra){const av=avkOn(),T=av?['o','k']:TMS(),sc=i=>av?(S.avk[i]||0):gpts(i),nm=i=>av?(i==='o'?'Grown-ups':'Kids'):S.teams[i].name,cl=i=>av?(i==='o'?'var(--gold)':'var(--green)'):TEAMC[i];
   const top=Math.max(...T.map(sc)),win=T.filter(i=>sc(i)===top),pl=n=>n===1?'pt':'pts';
   return`<div class="chwho"><span class="chpill" style="background:var(--acc);color:var(--ink)">${NR} round${NR>1?'s':''} done!</span><h3 class="disp chname">${win.length>1?'It\'s a tie!':esc(nm(win[0]))+(av||nm(win[0]).endsWith('s')?' win!':' wins!')}</h3><p class="chlook">${win.length>1?win.map(i=>esc(nm(i))).join(' and ')+' are level. One quick question decides it!':'Well done, '+esc(nm(win[0]))+'!'}</p><div class="podo">${(()=>{const o=T.slice().sort((a,b)=>sc(b)-sc(a)),mx=Math.max(1,top);return o.map((i,k)=>{const h=Math.round(28+72*Math.max(0,sc(i))/mx);return`<div class="podc${sc(i)===top?' win':''}" style="animation-delay:${.15*(o.length-k)}s"><span class="podpt">${sc(i)===top&&win.length===1?'&#128081; ':''}${sc(i)} ${pl(sc(i))}</span><div class="podbar" style="height:${h}%;background:${cl(i)}"><b>${esc(nm(i))}</b></div></div>`}).join('')})()}</div>${win.length>1?`<div class="row" style="justify-content:center;margin:14px 0 0"><button class="cta" id="tbrk" style="min-width:0;margin:0">Tie-breaker question <i>&#9889;</i></button></div>`:''}<p class="meta" style="margin:6px 0 0">Points from this game only. The Scores tab keeps the running total.</p><div class="row" style="justify-content:center;align-items:center;flex-wrap:nowrap;gap:14px;margin:18px 0 24px"><button class="cta" id="gagain" style="min-width:0;margin:0">Play again <i>&#8635;</i></button><button class="b alt" id="gmore">One more round</button></div></div>${extra||''}`}
-function gameReset(){const g=S.game;if(S.gp)S.gp[g]={};if(g==='charades'||g==='draw'){const c=chState();c.turns={};c.played={};c.step='who';chPick()}else if(g==='hang'){S.hmN=0;S.hm=null}else if(avkOn()){S.qT=0;S.qOver=false;S.avk={o:0,k:0};S.card=null;S.cur=null}else{S.qT=0;S.qOver=false;S.card=null;S.cur=null}}
+function gameReset(){const g=S.game;if(S.wseen)S.wseen[g]=[];if(S.gp)S.gp[g]={};if(g==='charades'||g==='draw'){const c=chState();c.turns={};c.played={};c.step='who';chPick()}else if(g==='hang'){S.hmN=0;S.hm=null}else if(avkOn()){S.qT=0;S.qOver=false;S.avk={o:0,k:0};S.card=null;S.cur=null}else{S.qT=0;S.qOver=false;S.card=null;S.cur=null}}
 const CHT={y:90,g:75,r:60,o:45};
 function chT(a){return(S.chTime||CHT)[a]}
 const isDraw=()=>S.game==='draw',DK=()=>isDraw()?DRAW:CHARADES;
@@ -956,8 +956,12 @@ function chCard(){LV.qr=false;const c=chState(),a=c.p.a,deck=DK()[a],k=S.game+a,
   // a skipped card waits a few deals (never the very next player), and never comes back to the same person on their next go
   const ok=i=>{const b=back.find(x=>x.i===i);return!b||(dn>=b.at&&!(b.pn===pn&&(c.played[pn]||0)<=b.pt))};
   const shuf=x=>{for(let j=x.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[x[j],x[r]]=[x[r],x[j]]}return x};
-  let left=shuf(deck.map((_,i)=>i).filter(i=>!used.includes(i)&&i!==c.card&&ok(i)));
-  if(left.length<n){used=[];left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card&&ok(i)))}
+  // a word already played in this game (from any age's pile) isn't dealt again while there are others left
+  const ws=((S.wseen||{})[S.game]||[]),fresh=i=>!ws.includes(deck[i].toLowerCase());
+  let left=shuf(deck.map((_,i)=>i).filter(i=>!used.includes(i)&&i!==c.card&&ok(i)&&fresh(i)));
+  if(left.length<n){left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card&&ok(i)&&fresh(i)))}
+  if(left.length<n){used=[];const rec=ws.slice(-8);left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card&&ok(i)&&!rec.includes(deck[i].toLowerCase())))}
+  if(left.length<n){left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card&&ok(i)))}
   if(left.length<n)left=shuf(deck.map((_,i)=>i).filter(i=>i!==c.card));
   // cards skipped together never show up together again
   const pr=(S.pairs=S.pairs||{})[k]||[],apart=(i,j)=>!pr.some(q=>(q[0]===i&&q[1]===j)||(q[0]===j&&q[1]===i));
@@ -1241,7 +1245,7 @@ document.addEventListener('click',e=>{
   if(t.id==='finrev'){finReveal();return}
   if(t.id==='galre'){galPlay();return}
   if(t.id==='finagain'){renderGame();return}
-  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#resetall')){if(!confirm('Start every game again from round 1? Each game\'s own points go back to 0. The Scores tab total stays.'))return;S.tsig=null;['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:(S[k]||{}).played||{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};S.avk={o:0,k:0};S.card=null;S.cur=null;S.hmN=0;S.hm=null;S.gp={};save();renderGame();const r=$('resetall');if(r){r.textContent='\u2713 All games reset';setTimeout(()=>{const x=$('resetall');if(x)x.innerHTML='&#8635; Reset all games'},2500)}return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
+  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#resetall')){if(!confirm('Start every game again from round 1? Each game\'s own points go back to 0. The Scores tab total stays.'))return;S.tsig=null;['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:(S[k]||{}).played||{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};S.avk={o:0,k:0};S.card=null;S.cur=null;S.hmN=0;S.hm=null;S.gp={};S.wseen={};save();renderGame();const r=$('resetall');if(r){r.textContent='\u2713 All games reset';setTimeout(()=>{const x=$('resetall');if(x)x.innerHTML='&#8635; Reset all games'},2500)}return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
   if(t.id==='mute'){S.mute=!S.mute;save();renderNav();if(!S.mute)tone(880,0,.12,'triangle',.2);return}
   if(t.id==='hmqr'){S.hmQR=!S.hmQR;renderGame();return}
   if(t.id==='gagain'){gameReset();save();renderGame();return}
@@ -1253,7 +1257,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.dev){const c=chState();if(c.p){LV.who[c.p.n]=t.dataset.dev;lvSaveLinks();LV.sent='';if(c.step==='who')chCard();save();renderGame()}return}
   if(t.id==='lvchg'){const c=chState();if(c.p){const d=LV.who[c.p.n];if(c.step==='card'&&d)lvTo(c.p.n,{t:'wait'});delete LV.who[c.p.n];LV.sent='';lvSaveLinks();renderGame()}return}
   if(t.id==='lvqr'){LV.qr=true;renderGame();return}
-  if(t.id==='chgo'){const c=chState();S.cur={t:c.p.t,n:c.p.n};c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;if(!c.ret)chReturn(c,c.card);c.next=pickFrom(c);c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
+  if(t.id==='chgo'){const c=chState();S.cur={t:c.p.t,n:c.p.n};{const w=(DK()[c.p.a][c.card]||'').toLowerCase(),ws=(S.wseen=S.wseen||{})[S.game]=(S.wseen[S.game]||[]);if(w&&!ws.includes(w))ws.push(w)}c.turns[c.p.t]=(c.turns[c.p.t]||0)+1;c.played[c.p.n]=(c.played[c.p.n]||0)+1;if(!c.ret)chReturn(c,c.card);c.next=pickFrom(c);c.step='go';save();setT(chT(c.p.a));openFocus();toggleT();return}
   if(t.id==='next')nextCard();
   else if(t.id==='show'){const g=GAMES.find(x=>x.id===S.game);if(g.quiz&&S.card!=null){S.reveal=!S.reveal;$('show').innerHTML=showBody(g);save()}}
   else if(t.id==='shuf'){split();renderGame()}
