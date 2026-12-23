@@ -106,6 +106,10 @@ body:has(.live:not(.ch)){padding:12px 12px max(12px,env(safe-area-inset-bottom))
 .jump{animation:jump .45s cubic-bezier(.3,1.8,.5,1)}
 @keyframes jump{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-4px)}100%{transform:scale(1)}}
 .live:not(.ch):not(.timeup):has(#ptm) .lvs{display:none}
+
+.helpd{position:absolute;left:10px;bottom:10px;z-index:3;font:600 15px Fredoka,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:8px 14px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.helpd.on{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.prestart .helpd,.showing .helpd,.timeup .helpd{display:none}
 </style>
 </head>
 <body>
@@ -118,7 +122,7 @@ body:has(.live:not(.ch)){padding:12px 12px max(12px,env(safe-area-inset-bottom))
     <div class="sw"><button class="sz" data-w="0.005" aria-label="Extra thin pen"><i style="width:3px;height:3px"></i></button><button class="sz" data-w="0.012" aria-label="Thin pen"><i style="width:6px;height:6px"></i></button><button class="sz on" data-w="0.028" aria-label="Medium pen"><i style="width:12px;height:12px"></i></button><button class="sz" data-w="0.055" aria-label="Thick pen"><i style="width:20px;height:20px"></i></button>
     <button class="tl" id="eraser" aria-pressed="false">Eraser</button><button class="tl" id="undo">Undo</button><button class="tl" id="clear">Clear</button></div>
   </div>
-  <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas></div>
+  <div class="pad hid" id="pad"><svg viewBox="0 0 200 200" id="guide" aria-hidden="true"></svg><canvas id="cv"></canvas><button id="helpd" class="helpd hid" type="button">&#9999;&#65039; Help me draw</button></div>
   <p class="lvs hid" id="lvs">Connecting to the TV…</p>
   <div class="btns"><button id="startb" class="hid big" disabled>Start</button><button id="hide">Hide card</button><button id="pass" class="alt hid">Stuck? Pass (1 left)</button><button id="more" class="alt hid">Didn't like any of these</button><button id="showd" class="hid">Show my drawing</button><button id="again" class="alt hid">Play it again</button></div>
   <div class="hm hid" id="hm"><span class="hmme" id="hmme"></span><div class="hmhead"><span id="hmteam" class="hmteam">Connecting…</span><span class="hmlv"><b id="hmleft">-</b> <span id="hmlt">goes left</span></span></div>
@@ -138,6 +142,28 @@ const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 
 '<path d="M100 22C70 22 58 46 56 86C54 120 42 140 30 150H170C158 140 146 120 144 86C142 46 130 22 100 22Z"/><circle cx="100" cy="166" r="14"/><circle cx="100" cy="16" r="6"/>',
 '<path d="M74 20H138V118C138 150 120 178 88 180C58 182 34 164 36 140C38 120 56 112 74 106Z"/><rect x="70" y="20" width="72" height="26"/>',
 '<path d="M62 176V96C62 64 76 40 104 40C134 40 146 66 144 100L142 176Z"/><path d="M62 112C40 104 34 80 44 68C54 58 66 68 66 82"/><rect x="56" y="160" width="92" height="22"/>'];
+// outlines by word, so 6 to 8s can switch on "Help me draw" (off by default, phone only)
+const TRW={star:TR[0],'christmas tree':TR[1],tree:TR[1],snowman:TR[2],present:TR[3],'candy cane':TR[4],bell:TR[5],stocking:TR[6],mitten:TR[7],
+sun:'<circle cx="100" cy="100" r="40"/><path d="M100 20V44M100 156V180M20 100H44M156 100H180M43 43L60 60M140 140L157 157M43 157L60 140M140 60L157 43"/>',
+moon:'<path d="M128 26A76 76 0 1 0 128 174A62 62 0 1 1 128 26Z"/>',
+house:'<path d="M36 98L100 40L164 98"/><rect x="54" y="92" width="92" height="84"/><rect x="88" y="130" width="24" height="46"/><rect x="62" y="108" width="20" height="18"/><rect x="118" y="108" width="20" height="18"/>',
+candle:'<rect x="76" y="82" width="48" height="98"/><path d="M100 28C86 50 88 72 100 76C112 72 114 50 100 28Z"/><path d="M100 76V82"/>',
+snowflake:'<path d="M100 20V180M31 60L169 140M31 140L169 60M88 32L100 44L112 32M88 168L100 156L112 168M40 76L56 72L52 56M160 124L144 128L148 144M40 124L56 128L52 144M160 76L144 72L148 56"/>',
+cake:'<rect x="38" y="110" width="124" height="66"/><rect x="54" y="74" width="92" height="36"/><path d="M38 136C60 146 80 126 100 136C120 146 140 126 162 136"/><path d="M100 74V50"/><path d="M100 30C94 40 95 48 100 50C105 48 106 40 100 30Z"/>',
+'ice cream':'<path d="M68 96L100 182L132 96Z"/><circle cx="100" cy="74" r="34"/>',
+balloon:'<ellipse cx="100" cy="80" rx="48" ry="58"/><path d="M94 138H106L100 146Z"/><path d="M100 146C88 160 112 170 100 190"/>',
+apple:'<path d="M100 62C72 42 40 60 42 100C44 146 76 176 100 164C124 176 156 146 158 100C160 60 128 42 100 62Z"/><path d="M100 62V34"/><path d="M104 44C116 28 134 30 138 38C128 50 114 50 104 44Z"/>',
+fish:'<path d="M36 100C66 58 128 58 148 100C128 142 66 142 36 100Z"/><path d="M148 100L182 72V128Z"/><circle cx="68" cy="92" r="6"/>',
+hat:'<path d="M52 150C52 92 72 62 100 62C128 62 148 92 148 150Z"/><rect x="42" y="150" width="116" height="24"/><circle cx="100" cy="46" r="15"/>',
+kite:'<path d="M100 18L152 88L100 158L48 88Z"/><path d="M100 18V158M48 88H152"/><path d="M100 158C86 170 114 178 100 194"/>',
+umbrella:'<path d="M28 102C28 46 172 46 172 102C156 90 140 90 124 102C110 90 90 90 76 102C60 90 44 90 28 102Z"/><path d="M100 102V166C100 182 78 182 78 166"/>',
+rocket:'<path d="M100 18C128 46 132 96 126 142H74C68 96 72 46 100 18Z"/><circle cx="100" cy="76" r="13"/><path d="M74 116L52 150H74M126 116L148 150H126"/><path d="M86 142L100 180L114 142"/>',
+flower:'<circle cx="100" cy="76" r="14"/><circle cx="100" cy="44" r="18"/><circle cx="130" cy="66" r="18"/><circle cx="120" cy="102" r="18"/><circle cx="80" cy="102" r="18"/><circle cx="70" cy="66" r="18"/><path d="M100 120V184"/><path d="M100 160C120 140 140 146 142 150C130 166 112 166 100 160Z"/>',
+cookie:'<circle cx="100" cy="100" r="64"/><circle cx="78" cy="78" r="7"/><circle cx="122" cy="84" r="7"/><circle cx="96" cy="118" r="7"/><circle cx="130" cy="126" r="7"/><circle cx="70" cy="128" r="7"/>',
+rainbow:'<path d="M24 160A76 76 0 0 1 176 160M48 160A52 52 0 0 1 152 160M72 160A28 28 0 0 1 128 160"/>',
+car:'<path d="M24 136V108L52 102L74 72H128L150 102L176 108V136Z"/><circle cx="62" cy="138" r="16"/><circle cx="140" cy="138" r="16"/><path d="M80 78V102M100 78V102"/>',
+boat:'<path d="M26 122H174L152 160H48Z"/><path d="M100 122V34"/><path d="M106 40L154 112H106Z"/>'};
+
 const tip=t=>{document.querySelector('.tip').textContent=t};
 const setLook=l=>{document.body.classList.remove('l1','l2','l3');document.body.classList.add('l'+(['1','2','3'].includes(String(l))?l:'1'))};
 setLook(p.get('l'));
@@ -192,9 +218,15 @@ function fitWord(){const b=$('word');b.style.fontSize='';const cs=getComputedSty
   const words=b.textContent.split(/\s+/),m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;text-transform:uppercase';Object.assign(m.style,{fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,fontSize:f+'px',letterSpacing:cs.letterSpacing});document.body.appendChild(m);
   const widest=()=>Math.max(...words.map(x=>{m.textContent=x;return m.getBoundingClientRect().width}));
   while(f>14&&widest()>avail-6){f-=2;m.style.fontSize=f+'px'}m.remove();b.style.fontSize=f+'px'}
+
+var helpOn=false,helpB=document.getElementById('helpd');
+var helpW=()=>card&&card.g==='d'&&card.a==='g'&&TRW[(OPTS[PI]||'').toLowerCase()];
+function helpUpd(){const sv=helpW();helpB.classList.toggle('hid',!sv);helpB.innerHTML=helpOn?'Hide the outline':'&#9999;&#65039; Help me draw';helpB.classList.toggle('on',helpOn);if(card&&card.g==='d'&&card.a==='g')$('guide').innerHTML=helpOn&&sv?sv:''}
+helpB.onclick=e=>{e.stopPropagation();helpOn=!helpOn;helpUpd()};
+['pointerdown','pointerup'].forEach(t=>helpB.addEventListener(t,e=>e.stopPropagation()));
 function setWord(i,dir){PI=(i+OPTS.length)%Math.max(1,OPTS.length);const b=$('word');b.textContent=OPTS[PI]||'No card found';fitWord();const pc=$('pic'),em=card&&card.g!=='d'&&card.a==='y'&&PIC[OPTS[PI]];pc.textContent=em||'';pc.classList.toggle('hid',!em);
   if(dir){b.style.setProperty('--dx',(dir>0?40:-40)+'px');b.classList.remove('sl');void b.offsetWidth;b.classList.add('sl')}
-  $('pdots').innerHTML=OPTS.length>1?OPTS.map((_,j)=>`<i class="${j===PI?'on':''}"></i>`).join(''):''}
+  if(typeof helpUpd==='function')helpUpd();$('pdots').innerHTML=OPTS.length>1?OPTS.map((_,j)=>`<i class="${j===PI?'on':''}"></i>`).join(''):''}
 const canPick=()=>OPTS.length>1&&!w.classList.contains('live')&&!w.classList.contains('waiting');
 $('pv').onclick=()=>{if(canPick())setWord(PI-1,-1)};$('pn').onclick=()=>{if(canPick())setWord(PI+1,1)};
 {let sx=null;const cb=$('cardbox');cb.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))sx=e.clientX});
@@ -210,7 +242,7 @@ function showCard(c){
   $('pick').classList.toggle('hid',OPTS.length<2);
   $('verb').textContent=!c.t?'Scan the QR code on the TV again.':OPTS.length>1?(draw?'Swipe to pick one, then draw it! No letters or numbers.':'Swipe to pick one, then act it out! No talking.'):(draw?'Draw this! No letters or numbers.':'Act this out! No talking.');
   $('who').textContent=c.n?c.n+"'s secret card":'Your secret card';
-  $('guide').innerHTML=trace?TR[+c.tr]:'';
+  $('guide').innerHTML=trace?TR[+c.tr]:'';helpOn=false;helpUpd();
   ['pad','tools','showd'].forEach(id=>$(id).classList.toggle('hid',!draw));w.classList.toggle('ch',!draw);
   hb.classList.toggle('hid',trace&&!LIVE);
   $('more').classList.toggle('hid',!(LIVE&&c.mo));$('pass').classList.add('hid');
