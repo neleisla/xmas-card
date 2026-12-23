@@ -512,6 +512,14 @@ body.noflake .snow,body.noflake #santa{display:none}
 .qa.ok{background:#2e9e5b!important;color:#fff!important;box-shadow:0 8px 0 rgba(0,0,0,.15)!important;opacity:1}.qa.ok .qlet{background:#fff;color:#2e9e5b}.qa.ok::after{background:#fff;color:#2e9e5b}
 .qa.bad{background:#d23c3c!important;color:#fff!important}.qa.bad .qlet{background:#fff;color:#d23c3c}.qa.bad::after{background:#fff;color:#d23c3c}
 .qa.dim{opacity:.3}
+#npole{display:none;position:fixed;left:0;right:0;bottom:0;height:clamp(140px,28vh,320px);z-index:0;pointer-events:none}#npole svg{width:100%;height:100%;display:block}body.home #npole{display:block}
+.npsmoke circle{fill:#fff;opacity:0;animation:npsm 3.6s ease-out infinite}.npsmoke circle:nth-child(2){animation-delay:1.2s}.npsmoke circle:nth-child(3){animation-delay:2.4s}@keyframes npsm{0%{opacity:0;transform:translateY(20px) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translateY(-30px) scale(1.2)}}
+.npsmoke circle{transform-box:fill-box;transform-origin:center}.nplt{animation:nplt 1.4s steps(1) infinite}@keyframes nplt{50%{opacity:.25}}.npwin{animation:npwin 4s ease-in-out infinite}@keyframes npwin{50%{fill:#ffe9a8}}
+.npwalk{animation:npw 30s linear infinite}.npwalk.b{animation:npwb 38s linear infinite;animation-delay:-14s}.npwalk.c{animation-duration:46s;animation-delay:-30s}
+@keyframes npw{from{transform:translateX(-80px)}to{transform:translateX(1680px)}}@keyframes npwb{from{transform:translateX(1680px)}to{transform:translateX(-80px)}}
+.npbob{animation:npbob .5s ease-in-out infinite alternate}@keyframes npbob{to{transform:translateY(-5px)}}
+.nphop{animation:nphop 1.6s cubic-bezier(.3,0,.4,1) infinite;transform-box:fill-box;transform-origin:bottom}@keyframes nphop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-26px) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){.npwalk,.npbob,.nphop,.npsmoke circle,.nplt,.npwin{animation:none}}
 </style>
 </head>
 <body>
@@ -546,6 +554,33 @@ body.noflake .snow,body.noflake #santa{display:none}
   </defs>
 </svg>
 <header class="top"><button class="logo" data-v="home" aria-label="Home"><span id="mini"></span>Christmas family games</button><nav id="nav" aria-label="Games"></nav></header>
+<div id="npole" aria-hidden="true"><svg viewBox="0 -70 1600 330" preserveAspectRatio="xMidYMax slice"><defs><symbol id="npelf" viewBox="0 0 44 64"><g stroke="#3a2214" stroke-width="1.6" stroke-linejoin="round">
+<rect x="14" y="47" width="6" height="12" rx="2" fill="#2e7d4f"/><rect x="24" y="47" width="6" height="12" rx="2" fill="#d9553f"/>
+<path d="M10 62 q2 -5 10 -3 q-2 4 -10 3z" fill="#3a2214"/><path d="M34 62 q-2 -5 -10 -3 q2 4 10 3z" fill="#3a2214"/>
+<path d="M10 50 L15 28 H29 L34 50 Z" fill="#2e9e5b"/><rect x="11" y="41" width="22" height="4" fill="#3a2214" stroke="none"/><rect x="19" y="40" width="6" height="6" rx="1" fill="#f2c14e"/>
+<path d="M12 21 l-6 -4 l5 8z" fill="#f3c7a0"/><path d="M32 21 l6 -4 l-5 8z" fill="#f3c7a0"/>
+<circle cx="22" cy="21" r="9" fill="#f3c7a0"/>
+<path d="M12 16 Q20 -2 38 5 L32 16 Z" fill="#d9553f"/><rect x="11" y="13" width="22" height="5" rx="2.5" fill="#fff"/><circle cx="38" cy="5" r="3.4" fill="#fff"/></g>
+<circle cx="19" cy="21" r="1.4" fill="#3a2214"/><circle cx="26" cy="21" r="1.4" fill="#3a2214"/><circle cx="16.5" cy="24.5" r="1.8" fill="#f0a08a" opacity=".8"/><circle cx="28.5" cy="24.5" r="1.8" fill="#f0a08a" opacity=".8"/><path d="M19.5 25.5 q3 2.5 6 0" stroke="#3a2214" stroke-width="1.3" fill="none" stroke-linecap="round"/></symbol><symbol id="npgift" viewBox="0 0 30 26"><rect x="1" y="7" width="28" height="18" rx="2" fill="var(--gc,#f2c14e)" stroke="#3a2214" stroke-width="1.6"/><rect x="13" y="7" width="4" height="18" fill="#d9553f"/><rect x="0" y="4" width="30" height="5" rx="1.5" fill="var(--gc,#f2c14e)" stroke="#3a2214" stroke-width="1.6"/><path d="M15 4 q-8 -6 -9 0 q4 1 9 0 q8 -6 9 0 q-4 1 -9 0z" fill="#d9553f" stroke="#3a2214" stroke-width="1.3"/></symbol></defs>
+<path d="M0 200 Q200 160 420 190 T860 180 T1260 186 T1600 176 V260 H0Z" fill="#fff" opacity=".55"/>
+<g transform="translate(170 150) scale(0.9)"><rect x="-6" y="70" width="12" height="16" fill="#7a4a2a"/><path d="M0 -10 L38 40 H18 L44 76 H-44 L-18 40 H-38 Z" fill="#2e7d4f" stroke="#1f5a38" stroke-width="3" stroke-linejoin="round"/><path d="M-30 40 q30 10 60 0 M-38 74 q38 10 76 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M0 -20 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1z" fill="#f2c14e"/></g><g transform="translate(300 150) scale(1.15)"><rect x="-6" y="70" width="12" height="16" fill="#7a4a2a"/><path d="M0 -10 L38 40 H18 L44 76 H-44 L-18 40 H-38 Z" fill="#2e7d4f" stroke="#1f5a38" stroke-width="3" stroke-linejoin="round"/><path d="M-30 40 q30 10 60 0 M-38 74 q38 10 76 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M0 -20 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1z" fill="#f2c14e"/></g><g transform="translate(1490 150) scale(1.05)"><rect x="-6" y="70" width="12" height="16" fill="#7a4a2a"/><path d="M0 -10 L38 40 H18 L44 76 H-44 L-18 40 H-38 Z" fill="#2e7d4f" stroke="#1f5a38" stroke-width="3" stroke-linejoin="round"/><path d="M-30 40 q30 10 60 0 M-38 74 q38 10 76 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><path d="M0 -20 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1z" fill="#f2c14e"/></g>
+<g transform="translate(980 60)"><rect x="200" y="0" width="34" height="60" fill="#a8443a" stroke="#3a2214" stroke-width="3"/><g class="npsmoke"><circle cx="217" cy="-8" r="10"/><circle cx="224" cy="-30" r="13"/><circle cx="214" cy="-56" r="16"/></g>
+<rect x="40" y="70" width="260" height="120" fill="#c0503f" stroke="#3a2214" stroke-width="4"/><path d="M40 82 H300 M40 110 H300 M40 138 H300 M40 166 H300" stroke="#a8443a" stroke-width="3"/>
+<path d="M20 80 L170 0 L320 80 Z" fill="#fff" stroke="#3a2214" stroke-width="4" stroke-linejoin="round"/><path d="M28 84 q20 14 40 0 q20 14 40 0 q20 14 40 0 q20 14 40 0 q20 14 40 0 q20 14 40 0 q20 14 40 0" fill="#fff" stroke="#3a2214" stroke-width="3"/>
+<rect x="140" y="112" width="60" height="78" rx="26" fill="#7a4a2a" stroke="#3a2214" stroke-width="4"/><circle cx="188" cy="152" r="4" fill="#f2c14e"/>
+<rect x="66" y="108" width="50" height="40" rx="6" fill="#ffd977" stroke="#3a2214" stroke-width="4" class="npwin"/><rect x="226" y="108" width="50" height="40" rx="6" fill="#ffd977" stroke="#3a2214" stroke-width="4" class="npwin"/>
+<path d="M91 108 v40 M66 128 h50 M251 108 v40 M226 128 h50" stroke="#3a2214" stroke-width="3"/>
+<rect x="78" y="40" width="184" height="28" rx="7" fill="#2e7d4f" stroke="#3a2214" stroke-width="3"/><text x="170" y="60" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="16" fill="#fff">SANTA'S WORKSHOP</text></g>
+<g transform="translate(-36 48)"><circle cx="1040" cy="96" r="5" fill="#d9553f" class="nplt" style="animation-delay:0.0s"/><circle cx="1066" cy="100" r="5" fill="#f2c14e" class="nplt" style="animation-delay:0.35s"/><circle cx="1092" cy="96" r="5" fill="#4a7fd6" class="nplt" style="animation-delay:0.7s"/><circle cx="1118" cy="100" r="5" fill="#2e9e5b" class="nplt" style="animation-delay:1.0499999999999998s"/><circle cx="1144" cy="96" r="5" fill="#d9553f" class="nplt" style="animation-delay:0.0s"/><circle cx="1170" cy="100" r="5" fill="#f2c14e" class="nplt" style="animation-delay:0.35s"/><circle cx="1196" cy="96" r="5" fill="#4a7fd6" class="nplt" style="animation-delay:0.7s"/><circle cx="1222" cy="100" r="5" fill="#2e9e5b" class="nplt" style="animation-delay:1.0499999999999998s"/><circle cx="1248" cy="96" r="5" fill="#d9553f" class="nplt" style="animation-delay:0.0s"/><circle cx="1274" cy="100" r="5" fill="#f2c14e" class="nplt" style="animation-delay:0.35s"/><circle cx="1300" cy="96" r="5" fill="#4a7fd6" class="nplt" style="animation-delay:0.7s"/><circle cx="1326" cy="100" r="5" fill="#2e9e5b" class="nplt" style="animation-delay:1.0499999999999998s"/><circle cx="1352" cy="96" r="5" fill="#d9553f" class="nplt" style="animation-delay:0.0s"/></g>
+<g transform="translate(760 40)"><rect x="-9" y="0" width="18" height="170" fill="#fff" stroke="#3a2214" stroke-width="3"/><path d="M-9 14 L9 2 M-9 38 L9 26 M-9 62 L9 50 M-9 86 L9 74 M-9 110 L9 98 M-9 134 L9 122 M-9 158 L9 146" stroke="#d9553f" stroke-width="9"/><circle cx="0" cy="-6" r="12" fill="#f2c14e" stroke="#3a2214" stroke-width="3"/>
+<g transform="rotate(-4)"><rect x="14" y="36" width="116" height="30" rx="6" fill="#fff8ea" stroke="#3a2214" stroke-width="3"/><path d="M130 36 l14 15 -14 15z" fill="#fff8ea" stroke="#3a2214" stroke-width="3" stroke-linejoin="round"/><text x="72" y="57" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="16" fill="#3a2214">NORTH POLE</text></g></g>
+<g transform="translate(1080 200)"><use href="#npgift" x="300" y="-34" width="40" height="34" style="--gc:#4a7fd6"/><use href="#npgift" x="335" y="-28" width="32" height="28"/><use href="#npgift" x="314" y="-58" width="30" height="26" style="--gc:#2e9e5b"/></g>
+<g class="npwalk a"><g class="npbob"><use href="#npelf" x="0" y="140" width="44" height="64"/><use href="#npgift" x="8" y="166" width="28" height="24"/></g></g>
+<g class="npwalk b"><g class="npbob" style="animation-delay:.2s"><g transform="translate(44 0) scale(-1 1)"><use href="#npelf" x="0" y="142" width="40" height="58"/></g><use href="#npgift" x="6" y="166" width="26" height="22" style="--gc:#d9553f"/></g></g>
+<g class="npwalk c"><g class="npbob" style="animation-delay:.4s"><use href="#npelf" x="0" y="146" width="36" height="52"/></g></g>
+<g transform="translate(690 140)"><g class="nphop"><use href="#npelf" x="0" y="0" width="44" height="64"/></g></g>
+<g transform="translate(560 150)"><use href="#npgift" x="0" y="26" width="34" height="30" style="--gc:#2e9e5b"/><use href="#npgift" x="30" y="32" width="28" height="24" style="--gc:#d9553f"/></g>
+</svg></div>
 <main id="main">
   <section class="card" id="game" aria-live="polite"></section>
 </main>
@@ -897,7 +932,7 @@ function fitName(){document.querySelectorAll('.chqa .chname').forEach(el=>{el.st
 addEventListener('resize',()=>fitName());
 function renderGame(){requestAnimationFrame(fitName);setTimeout(fitName,700);document.body.classList.remove('noflake');
   renderNav();
-  $('game').classList.toggle('bare',S.view==='home');$('game').classList.remove('g-hang','g-quiz');
+  $('game').classList.toggle('bare',S.view==='home');document.body.classList.toggle('home',S.view==='home');$('game').classList.remove('g-hang','g-quiz');
   if(S.view==='phone'){$('game').classList.add('bare');$('game').innerHTML=phoneView();return}
   if(S.view==='home'){$('game').innerHTML=homeView();return}
   if(S.view==='pick'){$('game').classList.add('bare');$('game').innerHTML=`<div class="pickv"><h2 class="disp">Pick a game!</h2><p class="sub">${S.teams.map((t,i)=>`<span class="tchip" style="background:${TEAMC[i]}">${esc(t.name)}</span>`).join('')}</p>${gpick()}<button class="b alt" data-v="teams">Change the teams</button></div>`;return}
