@@ -561,6 +561,24 @@ body.ingame #game.g-quiz>.gwrap,body.ingame #game.g-quiz .play{min-height:auto;f
 .chturns .ctd u.on{background:#fff}
 .chturns .ctn{font:700 13px Fredoka,sans-serif;font-style:normal;background:rgba(255,255,255,.3);border-radius:999px;padding:3px 8px}
 .chturns .chrs{height:36px;border-width:1.5px!important;opacity:.75;box-shadow:none!important}
+
+.qready .qrt{display:inline-block;font:700 clamp(20px,2vw,32px) Fredoka,sans-serif;font-style:normal;color:#fff;border-radius:999px;padding:6px 22px;margin-bottom:clamp(10px,2vh,22px);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.qready .qrn{display:block;font-size:clamp(40px,min(5.6vw,9vh),96px);line-height:1.05}
+/* quiz: one dark screen, no white frame */
+body.ingame #game.g-quiz{background:var(--ink);color:var(--cream)}
+body.ingame #game.g-quiz .qq{background:transparent;box-shadow:none}
+body.ingame #game.g-quiz .qname,body.ingame #game.g-quiz .qrnd,body.ingame #game.g-quiz .qnext,body.ingame #game.g-quiz .chturns,body.ingame #game.g-quiz .meta{color:var(--cream)}
+body.ingame #game.g-quiz .qnext b{color:var(--cream)}
+body.ingame #game.g-quiz .qtimer{background:rgba(255,255,255,.12)}
+body.ingame #game.g-quiz .cta{background:var(--cream);color:var(--ink)}
+body.ingame #game.g-quiz .b.alt{background:transparent;color:var(--cream);border-color:var(--cream)}
+body.ingame #game.g-quiz .qhello .qeye{background:var(--cream);color:var(--ink)}
+body.ingame #game.g-quiz .qhn,body.ingame #game.g-quiz .qage{color:var(--cream)}
+
+body.ingame #game.g-quiz .qa:not(.ok):not(.bad){background:var(--bg)!important;color:var(--ink)!important;box-shadow:0 6px 0 rgba(0,0,0,.35)!important}
+body.ingame #game.g-quiz .qans{background:var(--bg);border-color:var(--bg)}
+body.ingame #game.g-quiz .qans small{color:var(--ink);opacity:.7}
+body.ingame #game.g-quiz .qsteal .b{font-size:clamp(18px,1.6vw,24px);padding:12px 28px}
 </style>
 </head>
 <body>
@@ -791,7 +809,7 @@ function qAnswer(j){if(S.qst!=='ask'||S.card==null)return;const o=qOpts()[j];if(
   drawTimer();save();renderGame()}
 function qTimeUp(){if(S.qst!=='ask')return;if(!qMC()){S.qTU=true;renderGame();return}S.qst='wrong';S.qa=-1;save();renderGame()}
 const qMC=()=>S.tier==='y'||S.tier==='g';
-function quizStage(){const q=qNow(),c=S.cur;if(q&&qRdy>0&&c)return`<div class="qwrap"><div class="qq qstart qready"><span>${c.side?(c.side==='o'?'Grown-ups':'Kids'):esc(S.teams[c.t].name)}: <b>${esc(c.n)}</b>, get ready!<small class="qcount">${qRdy}</small></span></div></div>`;if(!q){const nx=(hasM()||avkOn())?qPeekC():null;if(!nx)return`<div class="qwrap"><div class="qq qstart"><span>${hasM()||avkOn()?'Tap <b>Next player</b> to start!':'Make the teams first, then tap Next player.'}</span></div></div>`;
+function quizStage(){const q=qNow(),c=S.cur;if(q&&qRdy>0&&c)return`<div class="qwrap"><div class="qq qstart qready"><span><em class="qrt" style="background:${c.side?(c.side==='o'?'var(--gold)':'var(--green)'):TEAMC[c.t]}">${c.side?(c.side==='o'?'Grown-ups':'Kids'):esc(S.teams[c.t].name)}</em><b class="qrn">${esc(c.n)}, get ready!</b><small class="qcount">${qRdy}</small></span></div></div>`;if(!q){const nx=(hasM()||avkOn())?qPeekC():null;if(!nx)return`<div class="qwrap"><div class="qq qstart"><span>${hasM()||avkOn()?'Tap <b>Next player</b> to start!':'Make the teams first, then tap Next player.'}</span></div></div>`;
   const AG={y:'Ages 3 to 5',g:'Ages 6 to 8',r:'Ages 9 to 14',o:'Grown-up'},chip=nx.side?`<span class="chpill" style="background:${nx.side==='o'?'var(--gold)':'var(--green)'}">${nx.side==='o'?'Grown-ups':'Kids'}</span>`:(S.teams[nx.t]?`<span class="chpill" style="background:${TEAMC[nx.t]}">${esc(S.teams[nx.t].name)}</span>`:'');
   return`<div class="qwrap qs0"><div class="qhello"><span class="qeye">&#127876; First up</span><h3 class="disp qhn">${nx.side&&/^an? /i.test(nx.n)?(nx.side==='o'?'Grown-ups':'Kids'):esc(nx.n)}</h3><div class="qhm">${nx.side&&/^an? /i.test(nx.n)?'<span class="qage">get the first question</span>':chip}${nx.a&&AG[nx.a]?`<span class="qage">${AG[nx.a]} question</span>`:''}</div><button class="cta" id="qbegin">Start the quiz <i>&rarr;</i></button></div></div>`}
   const O=qOpts(),pic=S.tier==='y',ph=false,st=S.qst,okJ=O.findIndex(o=>o.ok),mc=qMC(),tname=c?(avkOn()?(c.side==='o'?'Grown-ups':'Kids'):S.teams[c.t].name):'';
