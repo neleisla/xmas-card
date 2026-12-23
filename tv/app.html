@@ -624,6 +624,20 @@ body.ingame #game.g-hang .hmlives{color:var(--ink)}
 .gover .meta{margin:4px 0 0!important}
 .gover>.row{margin:10px 0 0!important}
 @media(max-height:850px){.gover .podo{height:clamp(90px,17vh,200px)}.gover .chname{font-size:clamp(36px,min(6vw,9vh),110px)!important}.gover>.chpill{font-size:15px}}
+
+.hmcodes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.hmc{background:#fff;border-radius:16px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;border-top:6px solid var(--c);color:var(--ink)}
+.hmc b{font:600 15px Fredoka,sans-serif}.hmcodes .hmc{width:clamp(130px,13vw,180px)}.hmcodes .hmc b{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-size:16px}.hmcm{font:500 13px/1.25 Fredoka,sans-serif;text-align:center;opacity:.8;min-height:2.5em}.hmqrbox h3{color:var(--ink)!important}
+.hmcodes .hmc svg{width:clamp(90px,11vh,130px);height:auto;display:block}
+.hmcok{width:clamp(90px,11vh,130px);aspect-ratio:1;display:grid;place-items:center;font:700 18px Fredoka,sans-serif;color:#2e9e5b}
+.hmmini{position:absolute;top:12px;right:12px;display:flex;gap:6px;align-items:flex-start;z-index:2}
+.hmmini small{font:700 11px Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#fff;opacity:.8;writing-mode:vertical-rl;transform:rotate(180deg);align-self:center}
+.hmmini .hmc{padding:4px;border-radius:10px;border-top-width:4px}
+.hmmini .hmc b{font-size:11px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hmmini .hmc svg,.hmmini .hmcok{width:64px;height:64px}
+.hmmini .hmcok{font-size:22px}
+#game.g-hang{position:relative}
+.hmready:has(.hmcodes){gap:clamp(8px,1.6vh,18px);padding:10px}.hmready:has(.hmcodes) .qhn{font-size:clamp(44px,min(7vw,10vh),130px)}.hmready:has(.hmcodes) .cta{margin-top:0}
 </style>
 </head>
 <body>
@@ -1135,10 +1149,14 @@ function sceneSVG(th,w){
     <g class="${gone(0)}"><ellipse cx="100" cy="80" rx="34" ry="5" fill="#111"/><rect x="80" y="40" width="40" height="40" rx="4" fill="url(#hatG)"/><rect x="80" y="64" width="40" height="7" fill="#b85048"/><circle cx="114" cy="67" r="4" fill="url(#bG)"/></g>
     </g></svg>`;
 }
+function hmQUrl(ti){return CARDURL+'?v='+Date.now().toString(36)+'#g=h&l='+LOOK+'&p='+LV.id+'&tm='+ti}
+function hmOK(i){return!!(LV.hmT&&LV.hmT[i]&&lvDev(LV.hmT[i]))}
+function hmCodes(big){if(!LV.id)return'';const T=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length);
+  return`<div class="${big?'hmcodes':'hmmini'}">${big?'':'<small>Rejoin</small>'}${T.map(i=>`<div class="hmc" style="--c:${TEAMC[i]}"><b>${esc(S.teams[i].name)}</b>${big?`<span class="hmcm">${S.teams[i].members.map(m=>esc(m.n)).join(', ')}</span>`:''}${hmOK(i)?`<div class="hmcok">&#10003;${big?' Linked':''}</div>`:qrSVG(hmQUrl(i))}</div>`).join('')}</div>`}
 function hangHTML(){const NR=NRf(),rset=setLink();
   if(NR&&(S.hmN||0)>=NR*rUnits())return overHTML(NR,'');
   if(!S.hm)newWord();setTimeout(()=>{FX=null},0);if(!S.hm.th)S.hm.th='snow';if(S.hm.go===false&&!S.hm.done){const tm=S.teams[S.hm.turn%Math.max(1,S.teams.length)],ti=S.hm.turn%Math.max(1,S.teams.length),wl=WORDS[S.hm.i][0];
-    return`<div class="qhello hmready"><span class="qeye">&#127876; ${S.hm.g.length?'Back to the word':'Ready?'}</span><h3 class="disp qhn">${tm?esc(tm.name):'Hangman'}</h3><p class="qage" style="margin:0">${tm?(S.hm.g.length?'it\'s your turn':'you go first'):''} &middot; ${wl.replace(/ /g,'').length} letters</p><button class="cta" id="hmgo">Start <i>&rarr;</i></button></div>`}const th=S.hm.th,X=HT[th];const h=S.hm,[w,hint]=WORDS[h.i],letters=new Set(w.replace(/ /g,'')),solved=[...letters].every(l=>h.g.includes(l)),over=h.wrong>=MELT;
+    return`<div class="qhello hmready"><span class="qeye">&#127876; ${S.hm.g.length?'Back to the word':'Ready?'}</span><h3 class="disp qhn">${tm?esc(tm.name):'Hangman'}</h3><p class="qage" style="margin:0">${tm?(S.hm.g.length?'it\'s your turn':'you go first'):''} &middot; ${wl.replace(/ /g,'').length} letters</p><button class="cta" id="hmgo">Start <i>&rarr;</i></button>${LV.id?`<p class="qage" style="margin:6px 0 0">One phone per team: scan your team&rsquo;s code to type your letters</p>${hmCodes(true)}`:''}</div>`}const th=S.hm.th,X=HT[th];const h=S.hm,[w,hint]=WORDS[h.i],letters=new Set(w.replace(/ /g,'')),solved=[...letters].every(l=>h.g.includes(l)),over=h.wrong>=MELT;
   if((solved||over)&&!h.done){h.done=true}
   const show=l=>h.g.includes(l)||h.done;
   const T=S.teams[h.turn%S.teams.length];
@@ -1148,7 +1166,7 @@ function hangHTML(){const NR=NRf(),rset=setLink();
   const hmUrl=ti=>CARDURL+'?v='+Date.now().toString(36)+'#g=h&l='+LOOK+'&p='+LV.id+'&tm='+ti,HT2=S.teams.map((t,i)=>i),nLinked=HT2.filter(i=>LV.hmT&&LV.hmT[i]&&lvDev(LV.hmT[i])).length;
   const key=(l,i)=>{const u=h.g.includes(l);return`<button data-k="${l}" class="${u?(letters.has(l)?'hit':'miss'):''}" ${u||h.done?'disabled':''} aria-label="Guess ${l}"${th==='tree'&&!u?` style="background:${BC[i%5]}"`:''}>${l}</button>`};let ki=0;
   setTimeout(lvHm,0);
-  return`<div class="hmbar"><span class="hmteam" style="background:${h.done?'var(--acc)':tc};color:${h.done?'var(--ink)':'#fff'}">${h.done?(over&&!solved&&!h.solvedBy?esc(X.over):esc(h.solvedBy||T.name)+' solved it!'):esc(T.name)+"'s turn"}</span>
+  return`${h.done?'':hmCodes(false)}<div class="hmbar"><span class="hmteam" style="background:${h.done?'var(--acc)':tc};color:${h.done?'var(--ink)':'#fff'}">${h.done?(over&&!solved&&!h.solvedBy?esc(X.over):esc(h.solvedBy||T.name)+' solved it!'):esc(T.name)+"'s turn"}</span>
   <span class="hmlives${left<=2?' low':''}" title="${esc(X.left(left))}"><b>${left}</b><span>${left===1?'go':'goes'} left</span></span>${!h.done&&lim?'<span class="hmclk" id="hmclk">'+fmt(lim)+'</span>':''}</div>
   <p class="hmmsg">${h.done?(over&&!solved&&!h.solvedBy?'The word was <b>'+esc(w)+'</b>':'&nbsp;'):h.msg?esc(h.msg):'Pick a letter. Get it right and go again!'}</p>
   <div class="hang t-${th}"><div class="scene">${sceneSVG(th,h.wrong)}</div><div>${th==='tree'?'<div class="garland"></div>':''}<div class="slots">${w.split(' ').map(p=>`<span class="wordp">${[...p].map(l=>{const on=show(l),c=BC[n++%5];return`<span class="slot${on?' on':''}${FX&&FX.type==='hit'&&FX.l===l?' popin':''}${h.done&&!h.g.includes(l)?' miss':''}"${th==='tree'&&on?` style="background:${c}"`:''}>${on?l:''}</span>`}).join('')}</span>`).join('')}</div><p class="hint">Clue: ${esc(hint)}</p></div></div>
