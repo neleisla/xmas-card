@@ -661,7 +661,8 @@ function drumroll(s){const a=ac();if(!a)return;for(let t=0;t<s;t+=.05)tone(90+Ma
 function fanfare(){[[523,0,.15],[659,.15,.15],[784,.3,.15],[1047,.45,.6],[784,.75,.15],[1047,.9,.9]].forEach(([f,t,d])=>{tone(f,t,d,'sawtooth',.07);tone(f,t,d,'triangle',.15)})}
 function beep(){if(S.mute)return;try{const a=ac();if(!a)return;[0,.25,.5].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.2);o.start(a.currentTime+t);o.stop(a.currentTime+t+.22)})}catch(e){}}
 function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function drawTimer(){const f=$('fbig');if(f){f.textContent=fmt(tLeft);const done=tLeft===0&&tTotal>0;$('focus').classList.toggle('done',done);$('fmsg').textContent=done?"Time's up!":'';$('fpause').textContent=tId?'Pause':(done?'Restart':'Resume')}const el=$('tbig');if(!el)return;el.textContent=fmt(tLeft);$('tbox').classList.toggle('done',tLeft===0&&tTotal>0);$('tgo').textContent=tId?'Pause':'Start'}
+let tmSent='',tmQ=0;function tmPhone(){clearTimeout(tmQ);tmQ=setTimeout(tmSend,60)}function tmSend(){if(!$('focus')||!S.cur||!S.cur.n||typeof lvTo!=='function')return;const pz=!tId&&tLeft>0&&tTotal>0,k=tLeft+'|'+pz;if(k===tmSent)return;tmSent=k;try{lvTo(S.cur.n,{t:'tm',s:tLeft,p:pz})}catch(e){}}
+function drawTimer(){tmPhone();const f=$('fbig');if(f){f.textContent=fmt(tLeft);const done=tLeft===0&&tTotal>0;$('focus').classList.toggle('done',done);$('fmsg').textContent=done?"Time's up!":'';$('fpause').textContent=tId?'Pause':(done?'Restart':'Resume')}const el=$('tbig');if(!el)return;el.textContent=fmt(tLeft);$('tbox').classList.toggle('done',tLeft===0&&tTotal>0);$('tgo').textContent=tId?'Pause':'Start'}
 function stopT(){clearInterval(tId);tId=null}
 function setT(sec){stopT();tTotal=tLeft=sec;drawTimer()}
 function toggleT(){if(tId){stopT();drawTimer();return}if(tLeft===0)tLeft=tTotal;tId=setInterval(()=>{tLeft--;if(tLeft>0&&tLeft<=10)tick(tLeft<=3);if(tLeft<=0){tLeft=0;stopT();beep();if(S.game==='quiz'&&S.view==='games'&&S.qst==='ask'&&!$('focus'))qTimeUp();if($('focus')&&S.cur&&S.cur.n&&typeof lvTo==='function')lvTo(S.cur.n,{t:'timeup'})}drawTimer()},1000);drawTimer()}
@@ -1114,7 +1115,7 @@ function undoToast(){let d=$('utoast');if(!d){d=document.createElement('div');d.
   d.classList.add('on');clearTimeout(ptH);ptH=setTimeout(()=>d.classList.remove('on'),5000)}
 function galSave(c){if(S.game!=='draw'||!c.p||!LV.strokes||!LV.strokes.length)return;const r=v=>Math.round(v*1000)/1000;
   (S.gal=S.gal||[]).push({n:c.p.n,t:c.p.t,w:DK()[c.p.a][c.card]||'',s:LV.strokes.map(s=>({c:s.c,w:s.w,er:s.er?1:0,p:s.p.map(q=>[r(q[0]),r(q[1])])}))});if(S.gal.length>24)S.gal.shift();LV.strokes=[]}
-function closeFocus(){$('focus')?.remove()}
+function closeFocus(){$('focus')?.remove();tmSent=''}
 document.addEventListener('click',e=>{
   if(e.target.closest('#cele')){if(e.target.closest('#cgo'))celeEnd(true);else if(!$('cele').querySelector('.callin')){celeT.forEach(clearTimeout);celeT=[];nextUp()}return}
   const mv=e.target.closest('[data-mv]');if(mv){S.sel=S.sel===mv.dataset.mv?null:mv.dataset.mv;renderGame();return}

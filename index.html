@@ -91,6 +91,20 @@ body:has(.live:not(.ch)){padding:12px 12px max(12px,env(safe-area-inset-bottom))
 .live:not(.ch) .sz{width:min(36px,8.8vw)!important;height:min(36px,8.8vw)!important}.live:not(.ch) .tl{padding:8px min(11px,2.4vw)!important;font-size:min(15px,3.8vw)!important}
 .live:not(.ch) .tools .sw{gap:min(5px,1.2vw);flex-wrap:nowrap}
 .live:not(.ch) .lvs{font-size:17px}
+
+.card{position:relative}
+#ptm{display:none;position:absolute;top:-18px;left:50%;transform:translateX(-50%);z-index:3}.live .card,.timeup .card{padding-top:34px!important;margin-top:12px}
+.live #ptm,.timeup #ptm{display:block}
+#ptm b{display:block;font:700 26px/1 Fredoka,sans-serif;color:var(--ink);background:#fff;border-radius:999px;padding:7px 14px;box-shadow:0 4px 0 rgba(0,0,0,.2);font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+.live.ch #ptm b{font-size:34px;padding:8px 18px}
+#ptm.low b{background:#e23b3b;color:#fff}
+#ptm.zero{display:none!important}
+#ppz{display:none;position:absolute;inset:0;z-index:4;background:rgba(255,255,255,.85);flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink);text-align:center;padding:20px}
+#ppz span{font-size:54px;line-height:1}#ppz b{font:400 clamp(30px,10vw,44px) 'Dela Gothic One',sans-serif}#ppz small{font:600 17px Fredoka,sans-serif}
+.paused #ppz{display:flex}.wrap>#ppz{position:fixed;z-index:30}
+.paused #ptm b{opacity:.6}
+.jump{animation:jump .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes jump{0%{transform:scale(1)}40%{transform:scale(1.3) translateY(-4px)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -156,8 +170,8 @@ const seg=(s,a,b)=>{const w=W(),h=H();ctx.globalCompositeOperation=s.er?'destina
 const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
 const drawAll=()=>{wipe();strokes.forEach(s=>s.p.forEach((q,i)=>seg(s,s.p[i-1]||q,q)))};
 const showing=()=>w.classList.contains('showing');
-cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart')||w.classList.contains('timeup'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
-cv.addEventListener('pointermove',e=>{if(!down)return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);send({t:'m',x,y})});
+cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart')||w.classList.contains('timeup')||w.classList.contains('paused'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
+cv.addEventListener('pointermove',e=>{if(!down||w.classList.contains('paused'))return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);send({t:'m',x,y})});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>down=false));
 // replay: pauses between strokes squeezed to at most 0.4s, whole thing at most 10s
 const again=$('again');
@@ -236,7 +250,7 @@ if(LIVE){
   const fail=()=>{if(got||w.classList.contains('live'))return;if(HM)$('hmmsg').textContent="Couldn't reach the TV. Scan the QR code on the TV again.";st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
   const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
     c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:HM?'':p.get('n'),dv:DV,has:first,pn:PN(),hm:HM?1:0,tm:p.get('tm')});if(HM){if($('hmteam').textContent==='Connecting…')$('hmmsg').textContent='Linked! Waiting for the TV…'}else if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a,mo:m.mo});if(m.pi){setWord(+m.pi,1);if(m.pi>0)$('verb').textContent='Here are 2 more! Swipe to see them all.'}st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='timeup'){w.classList.add('timeup');$('pass').classList.add('hid');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m);else if(m.t==='swap'){OPTS=[m.tx];card.a=m.a;setWord(0);$('verb').textContent='New card! Act this out. No talking.';$('pass').classList.add('hid');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a,mo:m.mo});if(m.pi){setWord(+m.pi,1);if(m.pi>0)$('verb').textContent='Here are 2 more! Swipe to see them all.'}st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='tm')ptm(m);else if(m.t==='timeup'){w.classList.add('timeup');$('pass').classList.add('hid');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m);else if(m.t==='swap'){OPTS=[m.tx];card.a=m.a;setWord(0);$('verb').textContent='New card! Act this out. No talking.';$('pass').classList.add('hid');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
   setTimeout(fail,12000);
@@ -259,6 +273,13 @@ if(LIVE){
     tip(card.g==='d'?'Everyone is watching the TV. Keep your card hidden!':'Keep your screen to yourself! Tap Hide card if anyone can see it.');
     fit();drawAll()};
 }
+
+// TV timer mirrored on the phone; red and bouncing for the last 10 seconds, banner when the TV pauses
+function ptm(m){let e=document.getElementById('ptm');if(!e){e=document.createElement('div');e.id='ptm';e.innerHTML='<b></b>';document.querySelector('.card').appendChild(e)}
+  let z=document.getElementById('ppz');if(!z){z=document.createElement('div');z.id='ppz';z.innerHTML='<span>&#9208;</span><b>Paused</b><small>Wait for the TV to start again.</small>';const pd=document.querySelector('.pad');(pd||w).appendChild(z)}
+  const s=Math.max(0,m.s|0),b=e.firstChild;b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  e.classList.toggle('low',s>0&&s<=10);e.classList.toggle('zero',s===0);w.classList.toggle('paused',!!m.p);if(m.p)down=false;
+  if(s>0&&s<=10&&!m.p){b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump');try{s<=3&&navigator.vibrate&&navigator.vibrate(60)}catch(_){}}}
 </script>
 </body>
 </html>
