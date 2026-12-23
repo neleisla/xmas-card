@@ -615,6 +615,15 @@ body.ingame #game.g-hang .hmlives{color:var(--ink)}
 .chwait{display:inline-flex;align-items:center;gap:12px;font:600 clamp(18px,1.5vw,24px) Fredoka,sans-serif;background:rgba(255,255,255,.18);border-radius:999px;padding:12px 24px}
 .chwait i{width:14px;height:14px;border-radius:50%;background:currentColor;animation:pz 1.2s ease-in-out infinite}
 @keyframes pz{50%{opacity:.25}}
+
+.gover{gap:clamp(4px,1vh,12px)!important;padding-top:0!important;padding-bottom:0!important}
+.gover .chname{font-size:clamp(40px,min(7vw,10vh),130px)!important;margin:4px 0!important;line-height:1}
+.gover .chlook{margin:0!important}
+.gover .podo{height:clamp(110px,22vh,240px);margin:6px auto 0}
+.gover .podbar{padding:8px 6px}
+.gover .meta{margin:4px 0 0!important}
+.gover>.row{margin:10px 0 0!important}
+@media(max-height:850px){.gover .podo{height:clamp(90px,17vh,200px)}.gover .chname{font-size:clamp(36px,min(6vw,9vh),110px)!important}.gover>.chpill{font-size:15px}}
 </style>
 </head>
 <body>
@@ -931,7 +940,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
   const w=t.closest('[data-tbw]');if(w){const i=w.dataset.tbw;$('tbo')?.remove();if(avkOn()){S.avk[i]=(S.avk[i]||0)+1;save()}else point(+i,1);renderGame();return}});
 function overHTML(NR,extra){const av=avkOn(),T=av?['o','k']:TMS(),sc=i=>av?(S.avk[i]||0):gpts(i),nm=i=>av?(i==='o'?'Grown-ups':'Kids'):S.teams[i].name,cl=i=>av?(i==='o'?'var(--gold)':'var(--green)'):TEAMC[i];
   const top=Math.max(...T.map(sc)),win=T.filter(i=>sc(i)===top),pl=n=>n===1?'pt':'pts';
-  return`<div class="chwho"><span class="chpill" style="background:var(--acc);color:var(--ink)">${NR} round${NR>1?'s':''} done!</span><h3 class="disp chname">${win.length>1?'It\'s a tie!':esc(nm(win[0]))+(av||nm(win[0]).endsWith('s')?' win!':' wins!')}</h3><p class="chlook">${win.length>1?win.map(i=>esc(nm(i))).join(' and ')+' are level. One quick question decides it!':'Well done, '+esc(nm(win[0]))+'!'}</p><div class="podo">${(()=>{const o=T.slice().sort((a,b)=>sc(b)-sc(a)),mx=Math.max(1,top);return o.map((i,k)=>{const h=Math.round(28+72*Math.max(0,sc(i))/mx);return`<div class="podc${sc(i)===top?' win':''}" style="animation-delay:${.15*(o.length-k)}s"><span class="podpt">${sc(i)===top&&win.length===1?'&#128081; ':''}${sc(i)} ${pl(sc(i))}</span><div class="podbar" style="height:${h}%;background:${cl(i)}"><b>${esc(nm(i))}</b></div></div>`}).join('')})()}</div>${win.length>1?`<div class="row" style="justify-content:center;margin:14px 0 0"><button class="cta" id="tbrk" style="min-width:0;margin:0">Tie-breaker question <i>&#9889;</i></button></div>`:''}<p class="meta" style="margin:6px 0 0">Points from this game only. The Scores tab keeps the running total.</p><div class="row" style="justify-content:center;align-items:center;flex-wrap:nowrap;gap:14px;margin:18px 0 24px"><button class="cta" id="gagain" style="min-width:0;margin:0">Play again <i>&#8635;</i></button><button class="b alt" id="gmore">One more round</button></div></div>${extra||''}`}
+  return`<div class="chwho gover"><span class="chpill" style="background:var(--acc);color:var(--ink)">${NR} round${NR>1?'s':''} done!</span><h3 class="disp chname">${win.length>1?'It\'s a tie!':esc(nm(win[0]))+(av||nm(win[0]).endsWith('s')?' win!':' wins!')}</h3><p class="chlook">${win.length>1?win.map(i=>esc(nm(i))).join(' and ')+' are level. One quick question decides it!':'Well done, '+esc(nm(win[0]))+'!'}</p><div class="podo">${(()=>{const o=T.slice().sort((a,b)=>sc(b)-sc(a)),mx=Math.max(1,top);return o.map((i,k)=>{const h=Math.round(28+72*Math.max(0,sc(i))/mx);return`<div class="podc${sc(i)===top?' win':''}" style="animation-delay:${.15*(o.length-k)}s"><span class="podpt">${sc(i)===top&&win.length===1?'&#128081; ':''}${sc(i)} ${pl(sc(i))}</span><div class="podbar" style="height:${h}%;background:${cl(i)}"><b>${esc(nm(i))}</b></div></div>`}).join('')})()}</div>${win.length>1?`<div class="row" style="justify-content:center;margin:14px 0 0"><button class="cta" id="tbrk" style="min-width:0;margin:0">Tie-breaker question <i>&#9889;</i></button></div>`:''}<p class="meta" style="margin:6px 0 0">Points from this game only. The Scores tab keeps the running total.</p><div class="row" style="justify-content:center;align-items:center;flex-wrap:nowrap;gap:14px;margin:18px 0 24px"><button class="cta" id="gagain" style="min-width:0;margin:0">Play again <i>&#8635;</i></button><button class="b alt" id="gmore">One more round</button></div></div>${extra||''}`}
 function gameReset(){const g=S.game;if(S.wseen)S.wseen[g]=[];if(S.gp)S.gp[g]={};if(g==='charades'||g==='draw'){const c=chState();c.turns={};c.played={};c.step='who';chPick()}else if(g==='hang'){S.hmN=0;S.hm=null}else if(avkOn()){S.qT=0;S.qOver=false;S.avk={o:0,k:0};S.card=null;S.cur=null}else{S.qT=0;S.qOver=false;S.card=null;S.cur=null}}
 const CHT={y:90,g:75,r:60,o:45};
 function chT(a){return(S.chTime||CHT)[a]}
