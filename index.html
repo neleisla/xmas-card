@@ -80,6 +80,17 @@ body:has(.live:not(.ch)){padding:10px 10px 64px;min-height:100dvh;place-items:st
 .timeup .pad,.timeup .tools{opacity:.45;pointer-events:none}.timeup .tip{display:block!important}
 @keyframes pop{from{transform:scale(.6)}}
 .hid{display:none!important}
+
+/* live drawing: use the whole phone screen */
+body:has(.live:not(.ch)){padding:12px 12px max(12px,env(safe-area-inset-bottom));place-items:stretch center}
+.live:not(.ch){min-height:calc(100dvh - 24px - env(safe-area-inset-bottom));align-content:space-evenly;gap:14px}
+.live:not(.ch) .card{padding:14px 16px;border-radius:20px;flex-direction:column;align-items:center;gap:4px}
+.live:not(.ch) .card small{font-size:15px}.live:not(.ch) .card b{font-size:clamp(26px,8.5vw,40px)}
+.live:not(.ch) .tools{padding:12px 8px;gap:12px;border-radius:20px}
+.live:not(.ch) .col{width:min(34px,8.6vw);height:min(34px,8.6vw)}.live:not(.ch) #cols{gap:3px}
+.live:not(.ch) .sz{width:min(36px,8.8vw)!important;height:min(36px,8.8vw)!important}.live:not(.ch) .tl{padding:8px min(11px,2.4vw)!important;font-size:min(15px,3.8vw)!important}
+.live:not(.ch) .tools .sw{gap:min(5px,1.2vw);flex-wrap:nowrap}
+.live:not(.ch) .lvs{font-size:17px}
 </style>
 </head>
 <body>

@@ -527,6 +527,17 @@ body.noflake .snow,body.noflake #santa{display:none}
 body.ingame #game.g-quiz>.gwrap,body.ingame #game.g-quiz .play{min-height:auto;flex:1 0 auto}
 #qreveal{animation:none}
 .chrs{margin-left:10px;padding:4px 12px!important;font-size:13px!important}
+
+/* timer screen: up next at the bottom, tidy guess panel */
+.focus>div:last-child{align-self:stretch;justify-self:stretch;display:flex;flex-direction:column;align-items:center;min-height:0}
+.focus>div:last-child>.fwho{margin-top:auto}
+.focus .fnext{order:9;margin:auto 0 0;padding-top:16px}
+.focus.live .row{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px}
+.focus .fgs{flex-basis:100%;background:rgba(255,255,255,.4);border-radius:28px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
+.focus .fgs .fq{margin:0;font-size:clamp(20px,1.6vw,26px)}
+.focus .fgs .fppl{gap:8px}
+.focus .fgs .fppl .b{padding:9px 18px;font-size:clamp(15px,1.1vw,18px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.focus .fgs #fnone{background:#fff}
 </style>
 </head>
 <body>
@@ -1092,7 +1103,7 @@ document.addEventListener('pointermove',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>
 document.addEventListener('pointerup',e=>{clearTimeout(pt);if(sx!=null){const dx=e.clientX-sx,dy=Math.abs(e.clientY-sy);sx=null;const g=GAMES.find(x=>x.id===S.game);if(dx<-70&&dy<80&&g.deck&&!g.quiz){if(S.reveal)peek(false);nextCard();return}}if(S&&S.reveal)peek(false)},true);
 ['pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(pt);if(S&&S.reveal)peek(false)},true));
 function openFocus(){closeFocus();const c=S.cur,has=c&&c.t!=null,tn=has?S.teams[c.t].name:'';const d=document.createElement('div');d.id='focus';d.className='focus';
-  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p>${upNext()}<div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" data-gn="${esc(m.n)}" title="${esc(t.name)}">${esc(m.n)}</button>`)).join('')+`<button class="b alt" id="fnone">Nobody guessed it</button></div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>${S.game==='charades'?'<button class="b alt" id="fnone">Nobody guessed it</button>':''}`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
+  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p>${upNext()}<div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<div class="fgs"><span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" data-gn="${esc(m.n)}" title="${esc(t.name)}">${esc(m.n)}</button>`)).join('')+`<button class="b alt" id="fnone">Nobody guessed it</button></div></div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>${S.game==='charades'?'<button class="b alt" id="fnone">Nobody guessed it</button>':''}`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
   document.body.appendChild(d);drawTimer();$('fgot')?.focus();if(lp){LV.strokes=[];lvFit()}}
 function upNext(){if(S.game!=='draw'&&S.game!=='charades')return'';const c=chState(),x=c.next;if(!x||!S.teams[x.t])return'';
   const NR=NRf(),T=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length),r=Math.min(...T.map(i=>c.turns[i]||0));if(NR&&r>=NR)return'';
