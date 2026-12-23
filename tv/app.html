@@ -526,6 +526,7 @@ body.noflake .snow,body.noflake #santa{display:none}
 .gtitle{font-size:clamp(34px,min(5vw,7vh),96px);line-height:.95;margin:0 0 16px;text-align:left}body.ingame #game .ghead{display:none!important}body.ingame #game.g-quiz{min-height:max(460px,calc(100vh - 182px - clamp(34px,min(5vw,7vh),96px)));height:auto}body.ingame #game.g-ch{min-height:max(420px,calc(100vh - 192px - clamp(34px,min(5vw,7vh),96px)))}.setg{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media (max-width:900px){.setg{grid-template-columns:1fr!important}}
 body.ingame #game.g-quiz>.gwrap,body.ingame #game.g-quiz .play{min-height:auto;flex:1 0 auto}
 #qreveal{animation:none}
+.chrs{margin-left:10px;padding:4px 12px!important;font-size:13px!important}
 </style>
 </head>
 <body>
@@ -884,7 +885,7 @@ function chHTML(){const c=chState();if(!hasM())return`<p class="meta">Make the t
   const p=c.p,tn=S.teams[p.t].name,col=TEAMC[p.t],sec=chT(p.a),T=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length),round=Math.min(...T.map(i=>c.turns[i]||0))+1,
   AGL={y:'Ages 3 to 5',g:'Ages 6 to 8',r:'Ages 9 to 14',o:'Grown-up'},NR=NRf();
   const set=setLink();
-  const turns=`<div class="chturns">${NR>=2&&round>=NR?'<span class="dbl">&#11088; Double points round!</span> ':''}Round ${Math.min(round,NR||round)}${NR?' of '+NR:''}: ${T.map(i=>`<span style="background:${TEAMC[i]}">${esc(S.teams[i].name)} ${'●'.repeat(c.turns[i]||0)||'·'}</span>`).join('')}</div>`;
+  const turns=`<div class="chturns">${NR>=2&&round>=NR?'<span class="dbl">&#11088; Double points round!</span> ':''}Round ${Math.min(round,NR||round)}${NR?' of '+NR:''}: ${T.map(i=>`<span style="background:${TEAMC[i]}">${esc(S.teams[i].name)} ${'●'.repeat(c.turns[i]||0)||'·'}</span>`).join('')}<button class="b alt sm chrs" id="chreset">&#8635; Reset rounds</button></div>`;
   // every team has played the set number of rounds: game over
   if(NR&&round>NR&&c.step==='who')return overHTML(NR,'');
   if(c.step==='who')return`<div class="chwho"><span class="chpill" style="background:${col}">Next up for ${esc(tn)}</span><h3 class="disp chname">${esc(p.n)}</h3><p class="chsub">${AGL[p.a]} card · ${sec} seconds to ${isDraw()?'draw':'act'}</p><p class="chlook">${S.cardOn==='tv'?`Everyone else, look away! ${esc(p.n)}, come and see your card.`:(lvPh(p.n)?(LV.dev[LV.who[p.n]].label===p.n?`${esc(p.n)}, get your phone ready. Your card goes straight to it.`:`${esc(p.n)}, grab ${esc(LV.dev[LV.who[p.n]].label)}'s phone. Your card goes straight to it.`):`${esc(p.n)}, grab a phone. You'll scan your secret card from the screen.`)}</p><div class="row" style="justify-content:center"><button class="cta" id="chshow" style="min-width:0">${S.cardOn==='tv'?'Show my card <i>&#128065;</i>':lvPh(p.n)?'Send my card <i>&rarr;</i>':'Show my QR code <i>&rarr;</i>'}</button><button class="b alt" id="chskip">Pick someone else</button></div>${S.cardOn!=='tv'&&lvPh(p.n)?`<p class="meta" style="margin-top:10px"><button class="b alt sm" id="lvchg">Change phone</button></p>`:''}${S.cardOn!=='tv'&&!lvPh(p.n)&&Object.keys(LV.dev).some(lvDev)?`<p class="chsub" style="margin-top:10px">Sharing a phone? ${Object.keys(LV.dev).filter(lvDev).map(d=>`<button class="b sm" data-dev="${esc(d)}">Send to ${esc(LV.dev[d].label)}'s phone</button>`).join(' ')}</p>`:''}</div>${turns}`;
@@ -1136,7 +1137,7 @@ document.addEventListener('click',e=>{
   if(t.id==='finrev'){finReveal();return}
   if(t.id==='galre'){galPlay();return}
   if(t.id==='finagain'){renderGame();return}
-  if(t.id==='fs'){fsToggle();return}
+  if(t.id==='fs'){fsToggle();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
   if(t.id==='mute'){S.mute=!S.mute;save();renderNav();if(!S.mute)tone(880,0,.12,'triangle',.2);return}
   if(t.id==='hmqr'){S.hmQR=!S.hmQR;renderGame();return}
   if(t.id==='gagain'){gameReset();save();renderGame();return}
