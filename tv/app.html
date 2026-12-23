@@ -1310,7 +1310,7 @@ function lvMsg(cn,m){
     pool.forEach(i=>{if(!used.includes(i))used.push(i)});S.used[k]=used;c.opts=[...o,...pool];c.more=true;c.pi=o.length;c.ret=false;LV.sent='';save();lvSendCard();renderGame()}return}
   if(m.t==='pass'){const c=chState();if(S.game==='charades'&&c.step==='go'&&!c.passed&&c.p){const a=c.p.a,k=S.game+a,deck=DK()[a],used=S.used[k]||[];
     const left=deck.map((_,i)=>i).filter(i=>i!==c.card&&!(c.opts||[]).includes(i)).sort((x,y)=>(used.includes(x)-used.includes(y))||(Math.random()-.5));const nw=left[0];if(nw==null)return;
-    if(!used.includes(nw))used.push(nw);S.used[k]=used;c.card=nw;c.opts=[nw];c.passed=true;save();try{cn.send({t:'swap',tx:deck[nw],a})}catch(e){}const f=$('fmsg');if(f&&tLeft>0){f.textContent='Card passed! New card on the phone';setTimeout(()=>{if(f.textContent.startsWith('Card passed'))f.textContent=''},2500)}}return}
+    if(!used.includes(nw))used.push(nw);S.used[k]=used;c.card=nw;c.opts=[nw];c.passed=true;save();try{cn.send({t:'swap',tx:deck[nw],a})}catch(e){}const kid=a==='y'||a==='g';if(kid&&tTotal>0){tLeft=tTotal;drawTimer()}const f=$('fmsg');if(f&&tLeft>0){f.textContent=kid?'New card! The timer starts again':'Card passed! New card on the phone';setTimeout(()=>{if(/^(Card passed|New card)/.test(f.textContent))f.textContent=''},2500)}}return}
   if(m.t==='go'){if(m.pick!=null)chChoose(+m.pick);const b=$('chgo');if(b&&!$('focus'))b.click();return}
   if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
   if(m.t==='m'&&LV.cur){const q=[m.x,m.y];lvSeg(LV.cur,LV.cur.p[LV.cur.p.length-1],q);LV.cur.p.push(q);return}
