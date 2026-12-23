@@ -154,7 +154,7 @@ input[type=number],input[type=text],select{font:16px Nunito,sans-serif;padding:8
 .t-tree .slot::before{content:"";position:absolute;top:-16px;left:50%;width:2px;height:12px;background:#c9a24a}
 .t-tree .slot::after{content:"";position:absolute;top:-6px;left:50%;margin-left:-6px;width:12px;height:6px;border-radius:3px 3px 0 0;background:#c9a24a}
 .hang.t-ginger{background:repeating-linear-gradient(90deg,#b85048 0 34px,#f4e6cf 34px 68px);color:#3a2414}
-.t-ginger>div:last-child{background:#f4e6cf;border-radius:16px;padding:16px 10px}
+.t-ginger:not(.keys)>div:last-child{background:#f4e6cf;border-radius:16px;padding:16px 10px}
 .t-ginger .slot{border-radius:50%;width:clamp(40px,4.8vw,60px);height:clamp(40px,4.8vw,60px);border:3px dashed #d9b98a;background:#fbf6ea}
 .t-ginger .slot.on{background:#d9a066;border-color:#fbf6ea}
 .slot.miss{opacity:.7}
@@ -600,6 +600,17 @@ body.ingame #game.g-quiz .qsteal .b{font-size:clamp(18px,1.6vw,24px);padding:12p
 .tbo .b.alt{background:transparent;color:var(--cream);border:2px solid var(--cream)}
 .tbx{position:absolute;top:24px;right:24px}
 .herob{flex-direction:column;align-items:flex-start!important;gap:10px!important}.herob .b{margin-left:0}
+
+/* each game gets its own colour screen, like the quiz */
+body.ingame #game.g-ch,body.ingame #game.g-hang{background:color-mix(in srgb,var(--gc) 78%,#000);color:#fff;--muted:rgba(255,255,255,.85)}
+body.ingame #game.g-ch .chname,body.ingame #game.g-ch .disp,body.ingame #game.g-hang .disp,body.ingame #game.g-ch .chlook,body.ingame #game.g-ch .meta,body.ingame #game.g-hang .meta,body.ingame #game.g-ch .chturns .ctr,body.ingame #game.g-ch .podpt,body.ingame #game.g-ch p,body.ingame #game.g-hang>.gwrap>.play>p,body.ingame #game.g-hang .hmmsg{color:#fff}
+body.ingame #game.g-ch .cta,body.ingame #game.g-hang .cta{background:var(--cream);color:var(--ink)}
+body.ingame #game.g-ch .b.alt,body.ingame #game.g-hang .b.alt{background:transparent!important;color:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff!important}
+body.ingame #game.g-ch .podbar,body.ingame #game.g-hang .podbar{box-shadow:0 0 0 3px rgba(255,255,255,.9),inset 0 -8px 0 rgba(0,0,0,.15)}
+body.ingame #game.g-ch .chpill,body.ingame #game.g-ch .chturns .ctp{box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 0 rgba(0,0,0,.15)}
+body.ingame #game.g-ch .qhello .qeye{background:var(--cream);color:var(--ink)}
+body.ingame #game.g-hang .b:not(.alt):not(.go):not([data-k]){background:transparent!important;color:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff!important}
+body.ingame #game.g-hang .hmlives{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -898,7 +909,7 @@ function settingsView(){const seg=(attr,cur,opts)=>`<span class="seg">${opts.map
   ${box('Draw it!',rounds('draw')+`<p class="meta">Time to draw uses the same times as Charades, by age. Cards always go to phones.</p>`)}
   ${box('Trivia quiz',rounds('quiz')+`<div class="step"><strong>Play as</strong>${seg('data-qm',S.qmode,[['teams','Teams'],['avk','Adults vs kids']])}</div>`)}
   ${box('Christmas hangman',rounds('hang')+`<div class="step"><strong>Turn timer</strong>${seg('data-hmt',S.hmTime??30,[[0,'Off'],[15,'15s'],[30,'30s'],[60,'60s']])}</div>`)}
-  </div><div class="row" style="justify-content:center;margin-top:22px"><button class="b go" data-v="pick">Back to the games &rarr;</button></div></div>`}
+  </div><div class="row" style="justify-content:center;margin-top:22px"><button class="b go" data-v="pick">Back to the games &rarr;</button><button class="b alt" id="resetall">&#8635; Reset all games</button></div></div>`}
 const setLink=()=>`<p class="meta" style="text-align:center;margin-top:14px"><button class="b alt sm" data-v="settings">Game settings</button></p>`;
 function gpts(i){return((S.gp||{})[S.game]||{})[i]||0}
 // tie-breaker: one quick question, first hand up between the tied teams
@@ -1029,7 +1040,7 @@ addEventListener('resize',()=>fitName());
 // when the people in the teams change, every game's turns and rounds start again
 function teamCheck(){const sig=S.teams.map(t=>t.members.map(m=>m.n+':'+m.a).join(',')).join('|');if(S.tsig===sig)return;const first=S.tsig==null;S.tsig=sig;if(first)return;
   ['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};if(S.game==='quiz'){S.card=null;S.cur=null}S.hmN=0;S.mi=[];save()}
-let hmWas=false;function renderGame(){teamCheck();{const on=S.view==='games'&&S.game==='hang';if(on&&!hmWas&&S.hm&&!S.hm.done)S.hm.go=false;hmWas=on}{const gt=$('gtitle'),G=GAMES.find(x=>x.id===S.game),on=S.view==='games'&&!!G;gt.hidden=!on;if(on)gt.textContent=G.name;document.body.classList.toggle('ingame',on)}if((S.game==='charades'||S.game==='draw')&&S.view==='games'){const c=chState();if(!c.p&&S.teams.some(t=>t.members.length))chPick()}requestAnimationFrame(fitName);setTimeout(fitName,700);document.body.classList.remove('noflake');
+let hmWas=false;function renderGame(){teamCheck();{const on=S.view==='games'&&S.game==='hang';if(on&&!hmWas&&S.hm&&!S.hm.done)S.hm.go=false;hmWas=on}{const gt=$('gtitle'),G=GAMES.find(x=>x.id===S.game),on=S.view==='games'&&!!G;gt.hidden=!on;if(on){gt.textContent=G.name;const gi=GAMES.indexOf(G),gc=(LOOKS[LOOK]||LOOKS[1]).c[gi];$('game').style.setProperty('--gc',gc)}document.body.classList.toggle('ingame',on)}if((S.game==='charades'||S.game==='draw')&&S.view==='games'){const c=chState();if(!c.p&&S.teams.some(t=>t.members.length))chPick()}requestAnimationFrame(fitName);setTimeout(fitName,700);document.body.classList.remove('noflake');
   renderNav();
   $('game').classList.toggle('bare',S.view==='home');document.body.classList.toggle('home',S.view==='home');$('game').classList.remove('g-hang','g-quiz','g-ch');
   if(S.view==='phone'){$('game').classList.add('bare');$('game').innerHTML=phoneView();return}
@@ -1226,7 +1237,7 @@ document.addEventListener('click',e=>{
   if(t.id==='finrev'){finReveal();return}
   if(t.id==='galre'){galPlay();return}
   if(t.id==='finagain'){renderGame();return}
-  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
+  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#resetall')){if(!confirm('Start every game again from round 1? Each game\'s own points go back to 0. The Scores tab total stays.'))return;S.tsig=null;['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:(S[k]||{}).played||{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};S.avk={o:0,k:0};S.card=null;S.cur=null;S.hmN=0;S.hm=null;S.gp={};save();renderGame();const r=$('resetall');if(r){r.textContent='\u2713 All games reset';setTimeout(()=>{const x=$('resetall');if(x)x.innerHTML='&#8635; Reset all games'},2500)}return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
   if(t.id==='mute'){S.mute=!S.mute;save();renderNav();if(!S.mute)tone(880,0,.12,'triangle',.2);return}
   if(t.id==='hmqr'){S.hmQR=!S.hmQR;renderGame();return}
   if(t.id==='gagain'){gameReset();save();renderGame();return}
