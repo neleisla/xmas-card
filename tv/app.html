@@ -754,7 +754,7 @@ function setT(sec){stopT();tTotal=tLeft=sec;drawTimer()}
 function toggleT(){if(tId){stopT();drawTimer();return}if(tLeft===0)tLeft=tTotal;tId=setInterval(()=>{tLeft--;if(tLeft>0&&tLeft<=10)tick(tLeft<=3);if(tLeft<=0){tLeft=0;stopT();beep();if(S.game==='quiz'&&S.view==='games'&&S.qst==='ask'&&!$('focus'))qTimeUp();if($('focus')&&S.cur&&S.cur.n&&typeof lvTo==='function')lvTo(S.cur.n,{t:'timeup'})}drawTimer()},1000);drawTimer()}
 
 let ptB=[],ptT=0,ptH=null;
-function point(i,n){if(n>0){jingle();const now=Date.now();if(now-ptT>500)ptB=[];ptT=now;ptB.push([i,n,S.game]);undoToast()}S.teams[i].pts+=n;const gp=(S.gp=S.gp||{})[S.game]=(S.gp[S.game]||{});gp[i]=(gp[i]||0)+n;S.log.push([i,n,S.game]);if(S.log.length>200)S.log.shift();renderTeams();save()}
+function point(i,n){if(n>0){jingle();const now=Date.now();if(now-ptT>500)ptB=[];ptT=now;ptB.push([i,n,S.game]);if(S.game!=='quiz')undoToast()}S.teams[i].pts+=n;const gp=(S.gp=S.gp||{})[S.game]=(S.gp[S.game]||{});gp[i]=(gp[i]||0)+n;S.log.push([i,n,S.game]);if(S.log.length>200)S.log.shift();renderTeams();save()}
 function renderTeams(){
   document.querySelectorAll('.award [data-p]').forEach(b=>{b.textContent=b.dataset.lbl.replace('{t}',S.teams[b.dataset.p].name)});
   if(!$('teams'))return;
