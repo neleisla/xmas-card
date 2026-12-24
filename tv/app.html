@@ -194,7 +194,7 @@ input[type=number],input[type=text],select{font:16px Nunito,sans-serif;padding:8
 .focus .fwho{font:600 clamp(22px,3vw,34px) Fredoka,sans-serif;margin:0;opacity:.9}
 .focus .fbig{font:700 clamp(120px,26vw,320px)/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;margin:10px 0}
 .focus .fmsg{font:700 clamp(26px,4vw,44px) Fredoka,sans-serif;color:#e9cf86;min-height:1.2em;margin:0 0 20px}
-.focus .row{justify-content:center}.focus .fnx{font:600 clamp(18px,1.6vw,24px) Fredoka,sans-serif;opacity:.75;margin:0}.focus.ending .fgs{display:none}
+.focus .row{justify-content:center}.rso{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}.rsc{background:var(--bg);color:var(--ink);border-radius:28px;padding:30px 34px;max-width:640px;text-align:center}.rsc h3{margin:0 0 10px;font:700 32px Fredoka,sans-serif}.rsc p{margin:0 0 20px}.rsc .row{justify-content:center;gap:10px;flex-wrap:wrap}.focus .fnx{font:600 clamp(18px,1.6vw,24px) Fredoka,sans-serif;opacity:.75;margin:0}.focus.ending .fgs{display:none}
 .focus.done .fbig{color:#e9cf86}
 .hmclk{font:700 28px Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:#2f5a49;color:#fff;border-radius:12px;padding:4px 14px;min-width:84px;text-align:center}
 .hmclk.low{background:#b85048}
@@ -1276,7 +1276,9 @@ document.addEventListener('click',e=>{
   if(t.id==='finrev'){finReveal();return}
   if(t.id==='galre'){galPlay();return}
   if(t.id==='finagain'){renderGame();return}
-  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#resetall')){if(!confirm('Start every game again from round 1? Each game\'s own points go back to 0. The Scores tab total stays.'))return;S.tsig=null;['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:(S[k]||{}).played||{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};S.avk={o:0,k:0};S.card=null;S.cur=null;S.hmN=0;S.hm=null;S.gp={};S.wseen={};save();renderGame();const r=$('resetall');if(r){r.textContent='\u2713 All games reset';setTimeout(()=>{const x=$('resetall');if(x)x.innerHTML='&#8635; Reset all games'},2500)}return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
+  if(t.id==='fs'){fsToggle();return}if(t.closest&&t.closest('#resetall')){$('rso')?.remove();const o=document.createElement('div');o.id='rso';o.className='rso';o.innerHTML='<div class="rsc"><h3>Reset all games?</h3><p>Every game goes back to round 1 and each game\'s own points go back to 0. Teams and the Scores tab total stay.</p><div class="row"><button class="b go" id="rskeep">Reset, keep phones linked</button><button class="b" id="rsall">Reset and remove all phones</button><button class="b alt" id="rsno">Cancel</button></div></div>';document.body.appendChild(o);return}
+  if(t.id==='rsno'||t.id==='rso'){$('rso')?.remove();return}
+  if(t.id==='rskeep'||t.id==='rsall'){$('rso')?.remove();if(t.id==='rsall')unlinkAll();S.tsig=null;['ch','dr'].forEach(k=>{if(S[k])S[k]={step:'who',turns:{},played:(S[k]||{}).played||{}}});S.qT=0;S.qn=0;S.qmi={};S.turnT=0;S.qOver=false;S.avkT=0;S.avkI={o:0,k:0};S.avk={o:0,k:0};S.card=null;S.cur=null;S.hmN=0;S.hm=null;S.gp={};S.wseen={};save();renderGame();const r=$('resetall');if(r){r.textContent=t.id==='rsall'?'\u2713 Games reset, phones removed':'\u2713 All games reset';setTimeout(()=>{const x=$('resetall');if(x)x.innerHTML='&#8635; Reset all games'},2500)}return}if(t.closest&&t.closest('#hmgo')){if(S.hm){S.hm.go=true;save()}renderGame();setTimeout(()=>{try{lvHm()}catch(e){}},50);return}if(t.closest&&t.closest('#qbegin')){$('next')?.click();return}if(t.id==='chreset'){if(!confirm('Start this game again from round 1? Points already on the Scores tab stay.'))return;const k=isDraw()?'dr':'ch',old=S[k]||{};S[k]={step:'who',turns:{},played:old.played||{}};save();renderGame();return}
   if(t.id==='mute'){S.mute=!S.mute;save();renderNav();if(!S.mute)tone(880,0,.12,'triangle',.2);return}
   if(t.id==='hmqr'){S.hmQR=!S.hmQR;renderGame();return}
   if(t.id==='gagain'){gameReset();save();renderGame();return}
@@ -1359,6 +1361,7 @@ function lvMsg(cn,m){
   if(m.t==='c'){LV.strokes=[];LV.cur=null;lvFit()}
   if(m.t==='u'){LV.strokes.pop();LV.cur=null;lvFit()}
 }
+function unlinkAll(){for(const d in LV.dev){const c=LV.dev[d].conn;try{c&&c.send({t:'unlink'})}catch(e){}setTimeout(()=>{try{c&&c.close()}catch(e){}},400)}LV.dev={};LV.who={};LV.hmT={};LV.sent='';lvSaveLinks();}
 function lvSaveLinks(){try{const lb={};for(const d in LV.dev)lb[d]=LV.dev[d].label;localStorage.setItem('xmas-links',JSON.stringify({who:LV.who,lb}))}catch(e){}}
 function lvStart(){
   if(typeof Peer==='undefined'||!/github\.io$|^localhost$|^127\./.test(location.hostname))return;
