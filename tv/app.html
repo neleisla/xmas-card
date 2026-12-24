@@ -838,7 +838,8 @@ const TUNES=[
  ['Joy to the World','🌍',0,'C5:1 B4:.75 A4:.25 G4:1.5 F4:.5 E4:1 D4:1 C4:1.5 G4:.5 A4:1.5 A4:.5 B4:1.5 B4:.5 C5:3'],
  ['The Twelve Days of Christmas','🎁',1,'D4:.5 D4:.5 D4:1 G4:.5 G4:.5 G4:1 F#4:.5 G4:.5 A4:.5 B4:.5 C5:.5 A4:.5 B4:1.5 C5:.5 D5:1 E5:.5 C5:.5 B4:.5 G4:.5 A4:1 G4:2'],
  ['Away in a Manger','👶',1,'D4:1 G4:1.5 G4:.5 A4:1 B4:1.5 B4:.5 C5:1 D5:2 D5:1 E5:1.5 D5:.5 C5:1 B4:2'],
- ['Auld Lang Syne','🎆',0,'D4:1 G4:1.5 G4:.5 G4:1 B4:1 A4:1.5 G4:.5 A4:1 B4:.5 A4:.5 G4:1.5 G4:.5 B4:1 D5:1 E5:3']];
+ ['Auld Lang Syne','🎆',0,'D4:1 G4:1.5 G4:.5 G4:1 B4:1 A4:1.5 G4:.5 A4:1 B4:.5 A4:.5 G4:1.5 G4:.5 B4:1 D5:1 E5:3'],
+ ['O Holy Night','✨',0,'E4:1.5 E4:.5 E4:1 G4:3 G4:1 A4:1 A4:1 F4:1 A4:1 C5:3 G4:1.5 G4:.5 E4:1 D4:1 C4:1 E4:1 F4:1 G4:1 F4:1 D4:1 C4:3']];
 function nf(n){const m=n.match(/^([A-G])(#?)(\d)$/),k={C:-9,D:-7,E:-5,F:-4,G:-2,A:0,B:2}[m[1]]+(m[2]?1:0)+(m[3]-4)*12;return 440*Math.pow(2,k/12)}
 let tuneEnd=0;function playTune(i){const t=TUNES[i];if(!t)return;const a=ac();if(!a)return;let at=.05;const bt=.34;
   t[3].split(' ').forEach(x=>{const[n,d]=x.split(':'),f=nf(n),dur=+d*bt;tone(f,at,Math.max(.12,dur*.92),'triangle',.22);tone(f*2,at,Math.min(.18,dur*.5),'sine',.05);at+=dur});tuneEnd=Date.now()+at*1000}
