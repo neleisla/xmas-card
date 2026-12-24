@@ -194,7 +194,7 @@ input[type=number],input[type=text],select{font:16px Nunito,sans-serif;padding:8
 .focus .fwho{font:600 clamp(22px,3vw,34px) Fredoka,sans-serif;margin:0;opacity:.9}
 .focus .fbig{font:700 clamp(120px,26vw,320px)/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums;margin:10px 0}
 .focus .fmsg{font:700 clamp(26px,4vw,44px) Fredoka,sans-serif;color:#e9cf86;min-height:1.2em;margin:0 0 20px}
-.focus .row{justify-content:center}
+.focus .row{justify-content:center}.focus .fnx{font:600 clamp(18px,1.6vw,24px) Fredoka,sans-serif;opacity:.75;margin:0}.focus.ending .fgs{display:none}
 .focus.done .fbig{color:#e9cf86}
 .hmclk{font:700 28px Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:#2f5a49;color:#fff;border-radius:12px;padding:4px 14px;min-width:84px;text-align:center}
 .hmclk.low{background:#b85048}
@@ -761,8 +761,8 @@ function drumroll(s){const a=ac();if(!a)return;for(let t=0;t<s;t+=.05)tone(90+Ma
 function fanfare(){[[523,0,.15],[659,.15,.15],[784,.3,.15],[1047,.45,.6],[784,.75,.15],[1047,.9,.9]].forEach(([f,t,d])=>{tone(f,t,d,'sawtooth',.07);tone(f,t,d,'triangle',.15)})}
 function beep(){if(S.mute)return;try{const a=ac();if(!a)return;[0,.25,.5].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.2);o.start(a.currentTime+t);o.stop(a.currentTime+t+.22)})}catch(e){}}
 function fmt(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-let tmSent='',tmQ=0;function tmPhone(){clearTimeout(tmQ);tmQ=setTimeout(tmSend,60)}function tmSend(){if(!$('focus')||!S.cur||!S.cur.n||typeof lvTo!=='function')return;const pz=!tId&&tLeft>0&&tTotal>0,k=tLeft+'|'+pz;if(k===tmSent)return;tmSent=k;try{lvTo(S.cur.n,{t:'tm',s:tLeft,p:pz})}catch(e){}}
-function drawTimer(){tmPhone();const f=$('fbig');if(f){f.textContent=fmt(tLeft);const done=tLeft===0&&tTotal>0;$('focus').classList.toggle('done',done);$('fmsg').textContent=done?"Time's up!":'';$('fpause').textContent=tId?'Pause':(done?'Restart':'Resume')}const el=$('tbig');if(!el)return;el.textContent=fmt(tLeft);$('tbox').classList.toggle('done',tLeft===0&&tTotal>0);$('tgo').textContent=tId?'Pause':'Start'}
+let tmSent='',tmQ=0;function tmPhone(){clearTimeout(tmQ);tmQ=setTimeout(tmSend,60)}function tmSend(){if(!$('focus')||$('focus').classList.contains('ending')||!S.cur||!S.cur.n||typeof lvTo!=='function')return;const pz=!tId&&tLeft>0&&tTotal>0,k=tLeft+'|'+pz;if(k===tmSent)return;tmSent=k;try{lvTo(S.cur.n,{t:'tm',s:tLeft,p:pz})}catch(e){}}
+function drawTimer(){tmPhone();const f=$('fbig');if(f&&!$('focus').classList.contains('ending')){f.textContent=fmt(tLeft);const done=tLeft===0&&tTotal>0;$('focus').classList.toggle('done',done);$('fmsg').textContent=done?"Time's up!":'';$('fpause').textContent=tId?'Pause':(done?'Restart':'Resume')}const el=$('tbig');if(!el)return;el.textContent=fmt(tLeft);$('tbox').classList.toggle('done',tLeft===0&&tTotal>0);$('tgo').textContent=tId?'Pause':'Start'}
 function stopT(){clearInterval(tId);tId=null}
 function setT(sec){stopT();tTotal=tLeft=sec;drawTimer()}
 function toggleT(){if(tId){stopT();drawTimer();return}if(tLeft===0)tLeft=tTotal;tId=setInterval(()=>{tLeft--;if(tLeft>0&&tLeft<=10)tick(tLeft<=3);if(tLeft<=0){tLeft=0;stopT();beep();if(S.game==='quiz'&&S.view==='games'&&S.qst==='ask'&&!$('focus'))qTimeUp();if($('focus')&&S.cur&&S.cur.n&&typeof lvTo==='function')lvTo(S.cur.n,{t:'timeup'})}drawTimer()},1000);drawTimer()}
@@ -1229,7 +1229,7 @@ document.addEventListener('pointermove',e=>{if(sx!=null&&Math.abs(e.clientX-sx)>
 document.addEventListener('pointerup',e=>{clearTimeout(pt);if(sx!=null){const dx=e.clientX-sx,dy=Math.abs(e.clientY-sy);sx=null;const g=GAMES.find(x=>x.id===S.game);if(dx<-70&&dy<80&&g.deck&&!g.quiz){if(S.reveal)peek(false);nextCard();return}}if(S&&S.reveal)peek(false)},true);
 ['pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(pt);if(S&&S.reveal)peek(false)},true));
 function openFocus(){closeFocus();const c=S.cur,has=c&&c.t!=null,tn=has?S.teams[c.t].name:'';const d=document.createElement('div');d.id='focus';d.className='focus';
-  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p>${upNext()}<div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<div class="fgs"><span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>({t,i,m}))).sort((x,y)=>x.m.n.localeCompare(y.m.n,undefined,{sensitivity:'base'})).map(({t,i,m})=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" data-gn="${esc(m.n)}" title="${esc(t.name)}">${esc(m.n)}</button>`).join('')+`<button class="b alt" id="fnone">Nobody guessed it</button></div></div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>${S.game==='charades'?'<button class="b alt" id="fnone">Nobody guessed it</button>':''}`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?'<button class="b alt" id="fclose">Next player</button>':'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
+  const lp=has&&S.game==='draw'&&!!lvPh(c.n);d.classList.toggle('live',lp);d.innerHTML=`${lp?'<div class="fpad"><canvas id="fcv"></canvas></div>':''}<div><p class="fwho">${has?esc(c.n)+(S.game==='draw'?' is drawing for ':' is acting for ')+esc(tn):(S.game==='draw'?'Draw it!':'Act it out!')}</p>${upNext()}<div class="fbig" id="fbig">0:00</div><p class="fmsg" id="fmsg"></p><div class="row">${has&&S.game==='draw'?`<div class="fgs"><span class="fq">Who guessed it?</span><div class="fppl">`+S.teams.flatMap((t,i)=>t.members.filter(m=>!(i===c.t&&m.n===c.n)).map(m=>({t,i,m}))).sort((x,y)=>x.m.n.localeCompare(y.m.n,undefined,{sensitivity:'base'})).map(({t,i,m})=>`<button class="b" data-dg="${i}" style="background:${TEAMC[i]};color:#fff" data-gn="${esc(m.n)}" title="${esc(t.name)}">${esc(m.n)}</button>`).join('')+`<button class="b alt" id="fnone">Nobody guessed it</button></div></div>`:has?`<button class="b go" id="fgot">Got it! +1 ${esc(tn)}</button>${S.game==='charades'?'<button class="b alt" id="fnone">Nobody guessed it</button>':''}`:S.teams.map((t,i)=>`<button class="b" data-p="${i}" data-n="1" style="background:${TEAMC[i]}">+1 ${esc(t.name)}</button>`).join('')}<button class="b alt" id="fpause">Pause</button>${S.game==='charades'||S.game==='draw'?(has?'':'<button class="b alt" id="fclose">Next player</button>'):'<button class="b alt" id="fclose">Close</button>'}</div></div>`;
   document.body.appendChild(d);drawTimer();$('fgot')?.focus();if(lp){LV.strokes=[];lvFit()}}
 function upNext(){if(S.game!=='draw'&&S.game!=='charades')return'';const c=chState(),x=c.next;if(!x||!S.teams[x.t])return'';
   const NR=NRf(),T=S.teams.map((t,i)=>i).filter(i=>S.teams[i].members.length),r=Math.min(...T.map(i=>c.turns[i]||0));if(NR&&r>=NR)return'';
@@ -1240,6 +1240,8 @@ function undoToast(){let d=$('utoast');if(!d){d=document.createElement('div');d.
   d.classList.add('on');clearTimeout(ptH);ptH=setTimeout(()=>d.classList.remove('on'),5000)}
 function galSave(c){if(S.game!=='draw'||!c.p||!LV.strokes||!LV.strokes.length)return;const r=v=>Math.round(v*1000)/1000;
   (S.gal=S.gal||[]).push({n:c.p.n,t:c.p.t,w:DK()[c.p.a][c.card]||'',s:LV.strokes.map(s=>({c:s.c,w:s.w,er:s.er?1:0,p:s.p.map(q=>[r(q[0]),r(q[1])])}))});if(S.gal.length>24)S.gal.shift();LV.strokes=[]}
+// after picking who guessed it: show the result for 2 seconds, then move on to the next player
+function turnEnd(msg){const f=$('focus');stopT();if(!f){chDone();return}f.classList.add('ending');const r=f.querySelector('.row'),m=$('fmsg');if(m)m.textContent=msg;if(r)r.innerHTML='<p class="fnx">Next player in a moment…</p>';setTimeout(()=>{if($('focus')===f){closeFocus();chDone()}},2000)}
 function closeFocus(){$('focus')?.remove();tmSent=''}
 document.addEventListener('click',e=>{
   if(e.target.closest('#cele')){if(e.target.closest('#cgo'))celeEnd(true);else if(!$('cele').querySelector('.callin')){celeT.forEach(clearTimeout);celeT=[];nextUp()}return}
@@ -1297,9 +1299,9 @@ document.addEventListener('click',e=>{
   else if(t.id==='tgo'){const g=GAMES.find(x=>x.id===S.game);if(S.view==='games'&&g.deck&&!g.quiz&&S.card!=null&&!tId){if(tLeft===0)setT(tTotal);openFocus()}toggleT()}
   else if(t.id==='fpause')toggleT();
   else if(t.id==='fclose'){stopT();closeFocus();if((S.game==='charades'||S.game==='draw')&&chState().step==='go'){chDone()}drawTimer()}
-  else if(t.dataset.dg!=null){const dr=S.cur.t,g=+t.dataset.dg;stat('art',S.cur.n);if(t.dataset.gn)stat('guess',t.dataset.gn);point(g,DM());if(dr!==g)point(dr,DM());stopT();closeFocus();chDone()}
-  else if(t.id==='fnone'){stopT();closeFocus();chDone();return}
-  else if(t.id==='fgot'&&S.game==='charades'){stat('act',S.cur.n);point(S.cur.t,DM());stopT();closeFocus();chDone()}
+  else if(t.dataset.dg!=null){if($('focus').classList.contains('ending'))return;const dr=S.cur.t,g=+t.dataset.dg;stat('art',S.cur.n);if(t.dataset.gn)stat('guess',t.dataset.gn);point(g,DM());if(dr!==g)point(dr,DM());turnEnd((t.dataset.gn||S.teams[g].name)+' got it!')}
+  else if(t.id==='fnone'){if($('focus').classList.contains('ending'))return;turnEnd('Nobody got it this time');return}
+  else if(t.id==='fgot'&&S.game==='charades'){if($('focus').classList.contains('ending'))return;stat('act',S.cur.n);point(S.cur.t,DM());turnEnd('Well done, '+S.teams[S.cur.t].name+'!')}
   else if(t.id==='fnext'){stopT();closeFocus();chDone()}
   else if(t.id==='fgot'){point(S.cur.t,DM());stopT();closeFocus();setT(tTotal);const s=$('show');if(s)s.innerHTML='<span>Well done!<small>Swipe left or tap Next player</small></span>'}
   else if(t.id==='trs')setT(tTotal);
