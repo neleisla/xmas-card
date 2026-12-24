@@ -1333,6 +1333,8 @@ function lvMsg(cn,m){
       // a phone refreshed mid-turn: go straight back to its card and pad, drawing cleared; timer carries on (under-9s get it reset)
       if(cur&&LV.who[cur.n]===d&&chState().step==='go'&&$('focus')){const c=chState(),p=c.p;if(isDraw()){LV.strokes=[];LV.cur=null;lvFit();if((p.a==='y'||p.a==='g')&&tLeft>0){tLeft=tTotal;drawTimer()}}
         try{cn.send({t:'card',go:1,g:isDraw()?'d':'c',l:LOOK,tx:DK()[p.a][c.card],tr:isDraw()&&p.a==='y'?c.card:null,n:p.n,a:p.a,mo:0,pi:0})}catch(e){}tmSent='';setTimeout(()=>{tmSend();if(tLeft===0&&tTotal>0)try{cn.send({t:'timeup'})}catch(e){}},150);return}
+      // a refreshed phone still showing an old card whose turn is over goes back to waiting
+      if(m.has&&!(cur&&LV.who[cur.n]===d))try{cn.send({t:'wait'})}catch(e){}
       if(S.view==='games'&&!$('focus'))renderGame();else if(cur&&LV.who[cur.n]===d)lvSendCard();return}
   // the phone's owner renamed it ("Mum" rather than the first person who scanned)
   if(m.t==='name'&&cn.dv&&LV.dev[cn.dv]){const l=String(m.label||'').trim().slice(0,24);if(l){LV.dev[cn.dv].label=l;lvSaveLinks();try{cn.send({t:'lbl',label:l})}catch(e){}if(S.view==='games'&&!$('focus'))renderGame()}return}
