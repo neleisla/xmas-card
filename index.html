@@ -235,14 +235,14 @@ $('pv').onclick=()=>{if(canPick())setWord(PI-1,-1)};$('pn').onclick=()=>{if(canP
 // Show a card (from the QR code, or sent by the TV later)
 const st=$('lvs'),sb=$('startb');
 function showCard(c){
-  card=c;const draw=c.g==='d',trace=draw&&c.tr!=null&&c.tr!==''&&!!TR[+c.tr];
+  card=c;const draw=c.g==='d',trSv=draw&&c.tr!=null&&c.tr!==''?(TR[+c.tr]||TRW[String(c.t||'').toLowerCase()]||''):'',trace=!!trSv;
   playing++;strokes=[];cur=null;down=false;
   w.classList.remove('hidden','showing','live','waiting','timeup','paused');document.getElementById('ptm')?.remove();hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
   OPTS=(c.t||'').split('|').filter(Boolean);if(trace)OPTS=OPTS.slice(0,1);PI=0;setWord(0);
   $('pick').classList.toggle('hid',OPTS.length<2);
   $('verb').textContent=!c.t?'Scan the QR code on the TV again.':OPTS.length>1?(draw?'Swipe to pick one, then draw it! No letters or numbers.':'Swipe to pick one, then act it out! No talking.'):(draw?'Draw this! No letters or numbers.':'Act this out! No talking.');
   $('who').textContent=c.n?c.n+"'s secret card":'Your secret card';
-  $('guide').innerHTML=trace?TR[+c.tr]:'';helpOn=false;helpUpd();
+  $('guide').innerHTML=trace?trSv:'';helpOn=false;helpUpd();
   ['pad','tools','showd'].forEach(id=>$(id).classList.toggle('hid',!draw));w.classList.toggle('ch',!draw);
   hb.classList.toggle('hid',trace&&!LIVE);
   $('more').classList.toggle('hid',!(LIVE&&c.mo));$('pass').classList.add('hid');
