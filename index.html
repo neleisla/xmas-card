@@ -237,7 +237,7 @@ const st=$('lvs'),sb=$('startb');
 function showCard(c){
   card=c;const draw=c.g==='d',trace=draw&&c.tr!=null&&c.tr!==''&&!!TR[+c.tr];
   playing++;strokes=[];cur=null;down=false;
-  w.classList.remove('hidden','showing','live','waiting','timeup');hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
+  w.classList.remove('hidden','showing','live','waiting','timeup','paused');document.getElementById('ptm')?.remove();hb.textContent='Hide card';sd.textContent='Show my drawing';again.classList.add('hid');
   OPTS=(c.t||'').split('|').filter(Boolean);if(trace)OPTS=OPTS.slice(0,1);PI=0;setWord(0);
   $('pick').classList.toggle('hid',OPTS.length<2);
   $('verb').textContent=!c.t?'Scan the QR code on the TV again.':OPTS.length>1?(draw?'Swipe to pick one, then draw it! No letters or numbers.':'Swipe to pick one, then act it out! No talking.'):(draw?'Draw this! No letters or numbers.':'Act this out! No talking.');
@@ -254,7 +254,7 @@ function showCard(c){
   fit();wipe();
 }
 function waiting(){
-  playing++;w.classList.remove('prestart','live','showing','hidden','timeup');w.classList.add('waiting');sb.classList.add('hid');
+  playing++;w.classList.remove('prestart','live','showing','hidden','timeup','paused');w.classList.add('waiting');document.getElementById('ptm')?.remove();sb.classList.add('hid');
   $('who').textContent='Linked to the TV';st.textContent="All done! Keep this page open. When it's the turn of someone who uses this phone, their card pops up here.";
   tip('Sharing this phone? When the TV shows someone new, tap "Send to '+(LBL||'this')+"'s phone\" on the TV. No scanning needed.");
 }
