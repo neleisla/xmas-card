@@ -1369,7 +1369,7 @@ function lvStart(){
   let id=null;try{id=localStorage.getItem('xmas-peer');const L=JSON.parse(localStorage.getItem('xmas-links')||'null');if(L){LV.who=L.who||{};for(const d in (L.lb||{}))LV.dev[d]={conn:null,label:L.lb[d]}}}catch(e){}
   if(!id){id='xmasgames-'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-peer',id)}catch(e){}}
   let tries=0;
-  const go=()=>{const pr=new Peer(id,window.PEEROPTS||{});
+  const go=()=>{const pr=new Peer(id,window.PEEROPTS||{config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478","turn:eu-0.turn.peerjs.com:3478?transport=tcp","turn:us-0.turn.peerjs.com:3478?transport=tcp"],username:"peerjs",credential:"peerjsp"}]}});
     pr.on('open',i=>{LV.id=i;if(S.view==='games'&&(S.game==='draw'||S.game==='charades'||S.game==='hang')&&!$('focus')&&!$('cele'))renderGame()});
     pr.on('connection',cn=>{cn.on('data',m=>lvMsg(cn,m));cn.on('close',()=>{const x=LV.dev[cn.dv];if(x&&x.conn===cn&&S.view==='games'&&!$('focus'))renderGame()})});
     pr.on('disconnected',()=>{if(!pr.destroyed)try{pr.reconnect()}catch(e){}});

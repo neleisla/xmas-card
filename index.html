@@ -291,7 +291,7 @@ if(LIVE){
   function unlScreen(){playing++;w.classList.remove('prestart','live','showing','hidden','timeup','paused');w.classList.add('waiting');document.getElementById('ptm')?.remove();sb.classList.add('hid');$('who').textContent='Disconnected';st.innerHTML='The TV removed all phones. To join again, scan the QR code on the TV. <button class="b" id="rejoin" style="margin-top:12px">Join again</button>';tip('');if(HM&&$('hmmsg'))$('hmmsg').innerHTML='Disconnected. Scan the QR code on the TV to join again.';const j=document.getElementById('rejoin');if(j)j.onclick=()=>{try{localStorage.removeItem('xmas-unl')}catch(e){}location.reload()}}
   let UNL=false;try{UNL=localStorage.getItem('xmas-unl')===location.href}catch(e){}
   if(UNL){got=true;unlScreen()}else
-  try{pr=new Peer(window.PEEROPTS||{});
+  try{pr=new Peer(window.PEEROPTS||{config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478","turn:eu-0.turn.peerjs.com:3478?transport=tcp","turn:us-0.turn.peerjs.com:3478?transport=tcp"],username:"peerjs",credential:"peerjsp"}]}});
     pr.on('open',()=>link(true));
     pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
     pr.on('error',()=>{if(!got)fail()});
