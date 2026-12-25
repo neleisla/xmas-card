@@ -1359,6 +1359,7 @@ function lvMsg(cn,m){
   if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
   if(m.t==='m'&&LV.cur){const q=[m.x,m.y];lvSeg(LV.cur,LV.cur.p[LV.cur.p.length-1],q);LV.cur.p.push(q);return}
   if(m.t==='c'){LV.strokes=[];LV.cur=null;lvFit()}
+  if(m.t==='all'&&Array.isArray(m.s)){if(!$('fcv'))return;LV.strokes=m.s.map(x=>({c:x.c,w:x.w,er:!!x.er,p:(x.p||[]).map(q=>[+q[0],+q[1]])}));LV.cur=null;lvFit();return}
   if(m.t==='u'){LV.strokes.pop();LV.cur=null;lvFit()}
 }
 function unlinkAll(){for(const d in LV.dev){const c=LV.dev[d].conn;try{c&&c.send({t:'unlink'})}catch(e){}setTimeout(()=>{try{c&&c.close()}catch(e){}},400)}LV.dev={};LV.who={};LV.hmT={};LV.sent='';lvSaveLinks();}
