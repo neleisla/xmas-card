@@ -1358,6 +1358,7 @@ function lvMsg(cn,m){
   if((m.t==='d'||m.t==='m')&&!tId&&tLeft>0&&tTotal>0){LV.cur=null;return}
   if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
   if(m.t==='m'&&LV.cur){const q=[m.x,m.y];lvSeg(LV.cur,LV.cur.p[LV.cur.p.length-1],q);LV.cur.p.push(q);return}
+  if(m.t==='mm'&&LV.cur&&Array.isArray(m.p)){if(!tId&&tLeft>0&&tTotal>0)return;m.p.forEach(q=>{const a=LV.cur.p[LV.cur.p.length-1];LV.cur.p.push([+q[0],+q[1]]);lvSeg(LV.cur,a,[+q[0],+q[1]])});return}
   if(m.t==='c'){LV.strokes=[];LV.cur=null;lvFit()}
   if(m.t==='all'&&Array.isArray(m.s)){if(!$('fcv'))return;LV.strokes=m.s.map(x=>({c:x.c,w:x.w,er:!!x.er,p:(x.p||[]).map(q=>[+q[0],+q[1]])}));LV.cur=null;lvFit();return}
   if(m.t==='u'){LV.strokes.pop();LV.cur=null;lvFit()}
@@ -1387,5 +1388,6 @@ function lvStart(){
 lvStart();window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
 </script>
+<div style="position:fixed;left:8px;bottom:4px;font:11px sans-serif;opacity:.45;z-index:99;pointer-events:none">v5</div>
 </body>
 </html>
