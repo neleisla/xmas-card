@@ -131,7 +131,7 @@ body:has(.live:not(.ch)){padding:12px 12px max(12px,env(safe-area-inset-bottom))
   <p class="owner hid" id="owner">This is <b id="ownn"></b> <button class="tl" id="rename">Rename</button></p>
   <p class="tip">Keep your screen to yourself! When you're ready, tell them to press Start on the TV.</p>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script><script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const p=new URLSearchParams(location.hash.slice(1)),$=id=>document.getElementById(id),w=$('w');
 const TR=['<polygon points="100,18 121,76 182,78 134,115 151,174 100,139 49,174 66,115 18,78 79,76"/>',
@@ -281,12 +281,20 @@ if(LIVE){
   st.classList.remove('hid');
   let got=false,pr=null,tries=0,DV,pong=Date.now();try{DV=localStorage.getItem('xmas-dev')}catch(e){}if(!DV){DV=Math.random().toString(36).slice(2,10);try{localStorage.setItem('xmas-dev',DV)}catch(e){}}
   const fail=()=>{if(got||w.classList.contains('live'))return;if(HM)$('hmmsg').textContent="Couldn't reach the TV. Scan the QR code on the TV again.";st.textContent="Couldn't reach the TV. Ask someone to press Start on the laptop.";w.classList.remove('prestart');sb.classList.add('hid');fit();drawAll()};
-  const link=first=>{if(!pr||pr.destroyed)return;const c=pr.connect(pid,{reliable:true});
+  let RELAY=false;const link=first=>{if(RELAY||!pr||pr.destroyed)return;wire(pr.connect(pid,{reliable:true}),first)};
+  const wire=(c,first)=>{
     c.on('open',()=>{got=true;pong=Date.now();tries=0;lvConn=c;c.send({t:'hi',n:HM?'':p.get('n'),dv:DV,has:first,pn:PN(),hm:HM?1:0,tm:p.get('tm')});if(HM){if($('hmteam').textContent==='Connecting…')$('hmmsg').textContent='Linked! Waiting for the TV…'}else if(w.classList.contains('waiting'))waiting();else st.textContent='Connected to the TV';sb.disabled=false});
-    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='unlink'){lvConn=null;try{pr.destroy()}catch(e){}try{localStorage.setItem('xmas-unl',location.href)}catch(e){}unlScreen();return}if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a,mo:m.mo});if(m.pi){setWord(+m.pi,1);if(m.pi>0)$('verb').textContent='Here are 2 more! Swipe to see them all.'}st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;if(m.go){goLive(false);return}try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='tm')ptm(m);else if(m.t==='timeup'){w.classList.add('timeup');$('pass').classList.add('hid');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m);else if(m.t==='swap'){OPTS=[m.tx];card.a=m.a;setWord(0);$('verb').textContent='New card! Act this out. No talking.';$('pass').classList.add('hid');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}});
+    c.on('data',m=>{pong=Date.now();if(m.t==='pong')return;if(m.t==='unlink'){lvConn=null;try{pr&&pr.destroy()}catch(e){}try{window.RLC&&RLC.end(true)}catch(e){}try{localStorage.setItem('xmas-unl',location.href)}catch(e){}unlScreen();return}if(m.t==='card'){setLook(m.l);showCard({g:m.g,t:m.tx,tr:m.tr,n:m.n,a:m.a,mo:m.mo});if(m.pi){setWord(+m.pi,1);if(m.pi>0)$('verb').textContent='Here are 2 more! Swipe to see them all.'}st.textContent='Your turn! Read your card, then press Start.';sb.disabled=false;if(m.go){goLive(false);return}try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}else if(m.t==='wait')waiting();else if(m.t==='tm')ptm(m);else if(m.t==='timeup'){w.classList.add('timeup');$('pass').classList.add('hid');st.textContent="Time's up!";tip(card.g==='d'?'Pens down! Wait for the TV to say who guessed it.':'Stop acting! Wait for the TV to say who guessed it.');try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}else if(m.t==='lbl'){LBL=m.label;showOwner()}else if(m.t==='hm')hmState(m);else if(m.t==='swap'){OPTS=[m.tx];card.a=m.a;setWord(0);$('verb').textContent='New card! Act this out. No talking.';$('pass').classList.add('hid');try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}});
     c.on('close',()=>{if(lvConn===c){lvConn=null;st.textContent='Reconnecting to the TV…';setTimeout(()=>link(false),1500)}});
     c.on('error',()=>{})};
-  setTimeout(fail,12000);
+  // backup route for phones that can't make a direct link (mobile data): messages go through a public relay instead
+  const relay=()=>{if(RELAY||got||typeof mqtt==='undefined')return;RELAY=true;try{pr&&pr.destroy()}catch(e){}
+    const base='xmasfam/'+pid,H={};let cl=null,first=true;const c={open:false,relay:1,on(e,f){H[e]=f},send(m){if(cl&&cl.connected)cl.publish(base+'/tv',JSON.stringify({d:DV,m}))},close(){}};
+    wire(c,true);cl=window.RLC=mqtt.connect(window.RELAYURL||'wss://broker.emqx.io:8084/mqtt',{keepalive:20,reconnectPeriod:2000,connectTimeout:8000});
+    cl.on('connect',()=>{cl.subscribe(base+'/p/'+DV,()=>{c.open=true;if(first){first=false;H.open&&H.open()}else c.send({t:'hi',n:HM?'':p.get('n'),dv:DV,has:false,pn:PN(),hm:HM?1:0,tm:p.get('tm')})})});
+    cl.on('message',(t,b)=>{try{H.data&&H.data(JSON.parse(b.toString()))}catch(e){}});cl.on('close',()=>{c.open=false})};
+  setTimeout(()=>{if(!got&&!UNL)relay()},window.FORCERELAY?0:6000);
+  setTimeout(fail,18000);
   // removed by the TV: stay off until they scan a new code or tap Join again (a refresh doesn't relink)
   function unlScreen(){playing++;w.classList.remove('prestart','live','showing','hidden','timeup','paused');w.classList.add('waiting');document.getElementById('ptm')?.remove();sb.classList.add('hid');$('who').textContent='Disconnected';st.innerHTML='The TV removed all phones. To join again, scan the QR code on the TV. <button class="b" id="rejoin" style="margin-top:12px">Join again</button>';tip('');if(HM&&$('hmmsg'))$('hmmsg').innerHTML='Disconnected. Scan the QR code on the TV to join again.';const j=document.getElementById('rejoin');if(j)j.onclick=()=>{try{localStorage.removeItem('xmas-unl')}catch(e){}location.reload()}}
   let UNL=false;try{UNL=localStorage.getItem('xmas-unl')===location.href}catch(e){}
@@ -294,7 +302,7 @@ if(LIVE){
   try{pr=new Peer(window.PEEROPTS||{config:{iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun.cloudflare.com:3478"]},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478","turn:eu-0.turn.peerjs.com:3478?transport=tcp","turn:us-0.turn.peerjs.com:3478?transport=tcp"],username:"peerjs",credential:"peerjsp"}]}});
     pr.on('open',()=>link(true));
     pr.on('disconnected',()=>{try{pr.reconnect()}catch(e){}});
-    pr.on('error',()=>{if(!got)fail()});
+    pr.on('error',()=>{if(!got)relay()});
   }catch(e){fail()}
   // keep trying while the TV is away (refreshed, asleep)
   // heartbeat: if the TV stops answering (refreshed, asleep), drop the link and reconnect
