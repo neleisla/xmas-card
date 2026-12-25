@@ -197,10 +197,10 @@ const seg=(s,a,b)=>{const w=W(),h=H();ctx.globalCompositeOperation=s.er?'destina
 const wipe=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()};
 const drawAll=()=>{wipe();strokes.forEach(s=>s.p.forEach((q,i)=>seg(s,s.p[i-1]||q,q)))};
 const showing=()=>w.classList.contains('showing');
-cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart')||w.classList.contains('timeup')||w.classList.contains('paused'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);clearTimeout(mqT);mqFlush();send({t:'d',c,w:wid,er,x,y});seg(cur,cur.p[0],cur.p[0])});
+cv.addEventListener('pointerdown',e=>{if(showing()||w.classList.contains('prestart')||w.classList.contains('timeup')||w.classList.contains('paused'))return;down=true;cv.setPointerCapture(e.pointerId);const now=performance.now();if(!strokes.length)t0=now;const[x,y]=pt(e),c=col==='ink'?ink():col;cur={c,w:wid,er,p:[[x,y,now-t0]]};strokes.push(cur);clearTimeout(mqT);mqFlush();mqK=1;send({t:'d',c,w:wid,er,x,y,i:strokes.length-1});seg(cur,cur.p[0],cur.p[0])});
 cv.addEventListener('pointermove',e=>{if(!down||w.classList.contains('paused'))return;const[x,y]=pt(e),q=[x,y,performance.now()-t0];seg(cur,cur.p[cur.p.length-1],q);cur.p.push(q);mq.push([Math.round(x*1000)/1000,Math.round(y*1000)/1000]);if(!mqT)mqT=setTimeout(mqFlush,70);dirty=true});
 // moves go in small batches (fewer messages, less to lose)
-let mq=[],mqT=0;function mqFlush(){mqT=0;if(mq.length){send({t:'mm',p:mq});mq=[]}}
+let mq=[],mqT=0,mqK=1;function mqFlush(){mqT=0;if(mq.length){send({t:'mm',i:strokes.indexOf(cur),k:mqK,p:mq});mqK+=mq.length;mq=[]}}
 // resend the whole drawing when each line ends (and every 2s while drawing) so the TV fixes any lost bits
 let dirty=false;const sendAll=()=>{dirty=false;const r=v=>Math.round(v*1000)/1000;send({t:'all',s:strokes.map(s=>({c:s.c,w:s.w,er:s.er?1:0,p:s.p.map(q=>[r(q[0]),r(q[1])])}))})};
 let allLeft=0;setInterval(()=>{if(dirty){sendAll();allLeft=3}else if(allLeft>0){allLeft--;sendAll()}},1500);
@@ -332,6 +332,6 @@ function ptm(m){let e=document.getElementById('ptm');if(!e){e=document.createEle
   e.classList.toggle('low',s>0&&s<=10);e.classList.toggle('zero',s===0);w.classList.toggle('paused',!!m.p);if(m.p)down=false;
   if(s>0&&s<=10&&!m.p){b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump');try{s<=3&&navigator.vibrate&&navigator.vibrate(60)}catch(_){}}}
 </script>
-<div style="position:fixed;left:8px;bottom:4px;font:11px sans-serif;opacity:.45;z-index:99;pointer-events:none">v5</div>
+<div style="position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 2px);font:12px sans-serif;opacity:.6;z-index:99;pointer-events:none">v6</div>
 </body>
 </html>

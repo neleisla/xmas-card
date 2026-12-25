@@ -1356,11 +1356,12 @@ function lvMsg(cn,m){
   if(m.t==='go'){if(m.pick!=null)chChoose(+m.pick);const b=$('chgo');if(b&&!$('focus'))b.click();return}
   // nothing reaches the TV pad while the TV is paused, even from a phone that just refreshed
   if((m.t==='d'||m.t==='m')&&!tId&&tLeft>0&&tTotal>0){LV.cur=null;return}
-  if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
+  if(m.t==='d'){LV.cur={c:m.c,w:m.w,er:m.er,p:[[m.x,m.y]]};if(m.i!=null){LV.strokes.length=Math.min(LV.strokes.length,+m.i);while(LV.strokes.length<+m.i)LV.strokes.push({c:m.c,w:m.w,er:m.er,p:[]})}LV.strokes.push(LV.cur);lvSeg(LV.cur,LV.cur.p[0],LV.cur.p[0]);return}
   if(m.t==='m'&&LV.cur){const q=[m.x,m.y];lvSeg(LV.cur,LV.cur.p[LV.cur.p.length-1],q);LV.cur.p.push(q);return}
-  if(m.t==='mm'&&LV.cur&&Array.isArray(m.p)){if(!tId&&tLeft>0&&tTotal>0)return;m.p.forEach(q=>{const a=LV.cur.p[LV.cur.p.length-1];LV.cur.p.push([+q[0],+q[1]]);lvSeg(LV.cur,a,[+q[0],+q[1]])});return}
+  // batched moves carry their stroke number and position, so a lost batch doesn't break the rest of the line
+  if(m.t==='mm'&&Array.isArray(m.p)){if(!tId&&tLeft>0&&tTotal>0)return;const st=m.i!=null?LV.strokes[m.i]:LV.cur;if(!st)return;const n0=st.p.length,k=m.k!=null?Math.min(+m.k,n0):n0;m.p.forEach((q,j)=>{st.p[k+j]=[+q[0],+q[1]]});LV.cur=st;if(k===n0){for(let j=Math.max(1,k);j<st.p.length;j++)lvSeg(st,st.p[j-1],st.p[j])}else lvFit();return}
   if(m.t==='c'){LV.strokes=[];LV.cur=null;lvFit()}
-  if(m.t==='all'&&Array.isArray(m.s)){if(!$('fcv'))return;LV.strokes=m.s.map(x=>({c:x.c,w:x.w,er:!!x.er,p:(x.p||[]).map(q=>[+q[0],+q[1]])}));LV.cur=null;lvFit();return}
+  if(m.t==='all'&&Array.isArray(m.s)){if(!$('fcv'))return;LV.strokes=m.s.map(x=>({c:x.c,w:x.w,er:!!x.er,p:(x.p||[]).map(q=>[+q[0],+q[1]])}));LV.cur=LV.strokes[LV.strokes.length-1]||null;lvFit();return}
   if(m.t==='u'){LV.strokes.pop();LV.cur=null;lvFit()}
 }
 function unlinkAll(){for(const d in LV.dev){const c=LV.dev[d].conn;try{c&&c.send({t:'unlink'})}catch(e){}setTimeout(()=>{try{c&&c.close()}catch(e){}},400)}LV.dev={};LV.who={};LV.hmT={};LV.sent='';lvSaveLinks();}
@@ -1388,6 +1389,6 @@ function lvStart(){
 lvStart();window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
 </script>
-<div style="position:fixed;left:8px;bottom:4px;font:11px sans-serif;opacity:.45;z-index:99;pointer-events:none">v5</div>
+<div style="position:fixed;left:8px;bottom:4px;font:12px sans-serif;opacity:.6;z-index:99;pointer-events:none">v6</div>
 </body>
 </html>
